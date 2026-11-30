@@ -13,7 +13,6 @@ set(SOURCE
     src/creators.cpp
     src/debug_lines.cpp
     src/device_selector.cpp
-    src/file_watcher.cpp
     src/foundry.cpp
     src/frame_state.cpp
     src/helpers.cpp
@@ -23,7 +22,6 @@ set(SOURCE
     src/renderer.cpp
     src/shaders.cpp
     src/utils.cpp
-    src/window.cpp
     src/wrappers.cpp
 )
 
@@ -34,7 +32,6 @@ set(HEADERS
     include/spock/creators.hpp
     include/spock/debug_lines.hpp
     include/spock/device_selector.hpp
-    include/spock/file_watcher.hpp
     include/spock/foundry.hpp
     include/spock/frame_state.hpp
     include/spock/helpers.hpp
@@ -48,6 +45,13 @@ set(HEADERS
     include/spock/window.hpp
     include/spock/wrappers.hpp
 )
+
+if (ANDROID)
+    list(APPEND SOURCE src/app_android.cpp src/window_android.cpp)
+else ()
+    list(APPEND SOURCE src/file_watcher.cpp src/window.cpp)
+    list(APPEND HEADERS include/spock/file_watcher.hpp)
+endif ()
 
 add_library(${BINARY_NAME} STATIC ${SOURCE} ${HEADERS})
 
@@ -63,13 +67,26 @@ target_link_libraries(
     ${BINARY_NAME} PUBLIC
     ${Vulkan_LIBRARIES}
     Vulkan::Headers
-    efsw
-    glfw
     glslang::glslang
     glslang::glslang-default-resource-limits
     glslang::SPIRV)
 
-if( WIN32 )
+if (ANDROID)
+    add_library(native_app_glue STATIC ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
+    target_include_directories(native_app_glue PUBLIC ${ANDROID_NDK}/sources/android/native_app_glue)
+    target_link_libraries(native_app_glue PUBLIC android log)
+    # Keeps the glue's entry point, which nothing in the app refers to.
+    target_link_options(native_app_glue INTERFACE "LINKER:-u,ANativeActivity_onCreate")
+    set_target_properties(native_app_glue PROPERTIES FOLDER "libs")
+
+    target_link_libraries(${BINARY_NAME} PUBLIC native_app_glue vulkan)
+else ()
+    target_link_libraries(${BINARY_NAME} PUBLIC efsw glfw)
+endif ()
+
+if( ANDROID )
+    target_compile_definitions( ${BINARY_NAME} PUBLIC VK_USE_PLATFORM_ANDROID_KHR )
+elseif( WIN32 )
     target_compile_definitions( ${BINARY_NAME} PUBLIC VK_USE_PLATFORM_WIN32_KHR )
 elseif( APPLE )
     target_compile_definitions( ${BINARY_NAME} PUBLIC VK_USE_PLATFORM_METAL_EXT )

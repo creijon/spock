@@ -15,6 +15,9 @@
 #define PLATFORM_MACOS
 #include <mach-o/dyld.h>
 #include <os/log.h>
+#elif defined(__ANDROID__)
+#define PLATFORM_ANDROID
+#include <android/log.h>
 #else
 #define PLATFORM_LINUX
 #endif
@@ -37,6 +40,9 @@ namespace spock
 #elif defined(PLATFORM_MACOS)
         // Sends output to OS Log (viewable in Console.app)
         os_log_error(OS_LOG_DEFAULT, "%{public}s", message.c_str());
+#elif defined(PLATFORM_ANDROID)
+        // An app's stderr is discarded, so this goes to logcat under the tag "spock".
+        __android_log_write(ANDROID_LOG_INFO, "spock", message.c_str());
 #else
         // Writes to stderr on Linux / Unix systems
         std::fputs(message.c_str(), stderr);

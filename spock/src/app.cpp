@@ -5,9 +5,9 @@
 
 #include "spock/creators.hpp"
 #include "spock/foundry.hpp"
+#include "spock/utils.hpp"
 
 #include <exception>
-#include <iostream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -62,14 +62,10 @@ FoundryPtr App::createFoundry() const
     return std::make_shared<const Foundry>(m_instance, m_window.surface());
 }
 
+#if !defined(__ANDROID__)
 void App::run()
 {
-    m_foundry = createFoundry();
-    m_controller = std::make_unique<Controller>(
-        m_foundry,
-        m_window.surface(),
-        m_window.extents(),
-        [this](vk::Format colorFormat, uint32_t framesInFlight) { return createRenderer(colorFormat, framesInFlight); });
+    createController();
 
     auto startTime{std::chrono::steady_clock::now()};
     m_time = std::chrono::microseconds(0);
@@ -78,29 +74,7 @@ void App::run()
     {
         Window::pollEvents();
 
-        // Update and render frame.
-        update();
-        vk::Result result = m_controller->renderFrame(m_time);
-
-        // Check for window resize.
-        vk::Extent2D fbExtents = m_window.framebufferSize();
-
-        const bool sizeChanged = (fbExtents != m_window.extents());
-
-        if (sizeChanged ||
-            result == vk::Result::eSuboptimalKHR ||
-            result == vk::Result::eErrorOutOfDateKHR)
-        {
-            if (fbExtents.width != 0 && fbExtents.height != 0)
-            {
-                m_window.setExtents(fbExtents);
-                m_controller->resizeWindow(fbExtents);
-            }
-            else
-            {
-                // Minimized, do nothing.
-            }
-        }
+        renderFrame();
 
         m_time += m_frameDuration;
         std::this_thread::sleep_until(startTime + m_time);
@@ -108,24 +82,62 @@ void App::run()
 
     m_controller->waitIdle();
 }
+#endif
+
+void App::createController()
+{
+    m_foundry = createFoundry();
+    m_controller = std::make_unique<Controller>(
+        m_foundry,
+        m_window.surface(),
+        m_window.extents(),
+        [this](vk::Format colorFormat, uint32_t framesInFlight) { return createRenderer(colorFormat, framesInFlight); });
+}
+
+void App::renderFrame()
+{
+    update();
+    vk::Result result = m_controller->renderFrame(m_time);
+
+    // Check for window resize.
+    vk::Extent2D fbExtents = m_window.framebufferSize();
+
+    const bool sizeChanged = (fbExtents != m_window.extents());
+
+    if (sizeChanged ||
+        result == vk::Result::eSuboptimalKHR ||
+        result == vk::Result::eErrorOutOfDateKHR)
+    {
+        if (fbExtents.width != 0 && fbExtents.height != 0)
+        {
+            m_window.setExtents(fbExtents);
+            m_controller->resizeWindow(fbExtents);
+        }
+        else
+        {
+            // Minimized, do nothing.
+        }
+    }
+}
 
 int reportUncaughtException()
 {
+    // writeLog reaches logcat on Android, where stderr is discarded.
     try
     {
         throw;
     }
     catch (vk::SystemError const &err)
     {
-        std::cerr << "vk::SystemError: " << err.what() << std::endl;
+        writeLog(std::string("vk::SystemError: ") + err.what() + "\n");
     }
     catch (std::exception const &err)
     {
-        std::cerr << "std::exception: " << err.what() << std::endl;
+        writeLog(std::string("std::exception: ") + err.what() + "\n");
     }
     catch (...)
     {
-        std::cerr << "unknown error\n";
+        writeLog("unknown error\n");
     }
     return -1;
 }

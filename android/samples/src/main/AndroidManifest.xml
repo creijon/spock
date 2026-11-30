@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The Foundry needs Vulkan 1.2. -->
+    <uses-feature
+        android:name="android.hardware.vulkan.version"
+        android:version="0x402000"
+        android:required="true" />
+
+    <application
+        android:label="Spock"
+        android:hasCode="false"
+        android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+
+        <!-- configChanges keeps the activity alive on rotation; the Controller rebuilds the Presenter instead. -->
+        <activity
+            android:name="android.app.NativeActivity"
+            android:label="Cube"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="s01_cube" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

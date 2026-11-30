@@ -5,9 +5,8 @@ if (CMAKE_SYSTEM_NAME STREQUAL Windows)
     add_definitions(-DNOMINMAX)
 ENDIF ()
 
-if (WIN32)
-else()
-find_package(TBB REQUIRED)
+if (NOT WIN32 AND NOT ANDROID)
+    find_package(TBB REQUIRED)
 endif()
 
 # The samples load their assets from an assets folder next to the binary.
@@ -27,14 +26,21 @@ add_custom_target(sample_assets
     VERBATIM)
 
 function(add_sample_target target_name source_file)
-    if (WIN32)
+    if (ANDROID)
+        # Loaded by the NativeActivity, which names the library in the manifest.
+        add_library(${target_name} SHARED ${source_file} ${ARGN})
+    elseif (WIN32)
         add_executable(${target_name} WIN32 ${source_file} ${ARGN})
     else()
         add_executable(${target_name} ${source_file} ${ARGN})
         target_link_libraries(${target_name} PRIVATE ${BINARY_NAME} TBB::tbb)
     endif()
-    target_link_libraries(${target_name} PRIVATE ${BINARY_NAME} efsw)
-    add_dependencies(${target_name} sample_assets)
+    target_link_libraries(${target_name} PRIVATE ${BINARY_NAME})
+    if (NOT ANDROID)
+        # Hot reload and the assets copied next to the binary are desktop only.
+        target_link_libraries(${target_name} PRIVATE efsw)
+        add_dependencies(${target_name} sample_assets)
+    endif()
 
     target_include_directories(${target_name} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -47,6 +53,12 @@ function(add_sample_target target_name source_file)
 endfunction()
 
 add_sample_target(s01_cube ${CMAKE_CURRENT_SOURCE_DIR}/src/s01_cube.cpp)
+
+# The other samples haven't been ported to Android yet.
+if (ANDROID)
+    return()
+endif()
+
 add_sample_target(s02_shaderlab ${CMAKE_CURRENT_SOURCE_DIR}/src/s02_shaderlab.cpp)
 add_sample_target(s03_instancing ${CMAKE_CURRENT_SOURCE_DIR}/src/s03_instancing.cpp)
 add_sample_target(s04_debug_lines ${CMAKE_CURRENT_SOURCE_DIR}/src/s04_debug_lines.cpp)

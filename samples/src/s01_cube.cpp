@@ -242,7 +242,14 @@ protected:
     }
 };
 
+#if defined(__ANDROID__)
+void android_main(android_app *androidApp)
+{
+    spock::runApp<CubeApp>(androidApp, 500, 500);
+}
+#else
 int main()
 {
     return spock::runApp<CubeApp>(500, 500);
 }
+#endif
