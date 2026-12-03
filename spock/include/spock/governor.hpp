@@ -17,24 +17,24 @@
 namespace spock
 {
     // Owns the Renderer, the Presenter and the frames in flight, and runs the frame loop.
-    class Controller
+    class Governor
     {
     public:
         using CreateRendererFunc = std::function<std::unique_ptr<Renderer>(vk::Format colorFormat, uint32_t framesInFlight)>;
 
-        // The surface must outlive the Controller, or be released first with releaseSurface().
+        // The surface must outlive the Governor, or be released first with releaseSurface().
         // Throws std::invalid_argument if the surface is null or the factory returns no renderer.
-        Controller(
+        Governor(
             FoundryPtr const &foundry,
             vk::SurfaceKHR surface,
             vk::Extent2D const &extent,
             CreateRendererFunc const &createRenderer,
             uint32_t framesInFlight = 3,
             SwapchainOptions const &swapchainOptions = {});
-        ~Controller();
+        ~Governor();
 
-        Controller(Controller const &) = delete;
-        Controller &operator=(Controller const &) = delete;
+        Governor(Governor const &) = delete;
+        Governor &operator=(Governor const &) = delete;
 
         // Returns eErrorSurfaceLostKHR without rendering anything while there is no surface.
         vk::Result renderFrame(std::chrono::microseconds frameTime);

@@ -12,7 +12,7 @@
         android:hasCode="false"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
 
-        <!-- configChanges keeps the activity alive on rotation; the Controller rebuilds the Presenter instead. -->
+        <!-- configChanges keeps the activity alive on rotation; the Governor rebuilds the Presenter instead. -->
         <activity
             android:name="android.app.NativeActivity"
             android:label="Cube"

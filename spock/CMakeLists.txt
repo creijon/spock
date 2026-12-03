@@ -9,12 +9,12 @@ set(SOURCE
     src/app.cpp
     src/assets.cpp
     src/camera.cpp
-    src/controller.cpp
     src/creators.cpp
     src/debug_lines.cpp
     src/device_selector.cpp
     src/foundry.cpp
     src/frame_state.cpp
+    src/governor.cpp
     src/helpers.cpp
     src/loader.cpp
     src/math.cpp

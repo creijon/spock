@@ -47,7 +47,7 @@ namespace spock
             return m_depthFormat;
         }
 
-        // Set by the derived constructor; the Controller uses it to create the frames.
+        // Set by the derived constructor; the Governor uses it to create the frames.
         FrameStatePool::CreateFrameFunc const &createFrameFunc() const
         {
             return m_createFrameFunc;

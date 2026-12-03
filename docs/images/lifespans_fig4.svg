@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1032" height="388" viewBox="-16 -16 1032 388" role="img" aria-label="Trace of a window resize. After frame f7 the App sees the size change and calls resizeWindow(). The host waits until the graphics queue has finished f5 to f7, which still draw into Presenter 1. The new Presenter is built while the old one exists, taking over its swapchain as oldSwapchain, then the old Presenter is destroyed on assignment and the Renderer is given the new extent. The frames in flight and the Renderer carry on, and f8's slot is handed out without a wait.">
+<style>
+:root { --bg: #f4f5f7;
+    --panel: #ffffff;
+    --fg: #171b24;
+    --muted: #5a6172;
+    --line: #cfd4dc;
+    --device: #4a55a2;
+    --scene: #5b7f1a;
+    --surface: #9a6a00;
+    --swapchain: #8045b8;
+    --image: #b8325e;
+    --frame: #0f7f86;
+    --bar-op: .14;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e1116; --panel: #161a21; --fg: #e6e8ee; --muted: #9aa1b0; --line: #2e3440;
+    --device: #9aa5ee; --scene: #a9cf63; --surface: #e2b552; --swapchain: #c39af0; --image: #f28fb1; --frame: #55c9cf;
+    --bar-op: .22;
+    color-scheme: dark; } }
+:root { color: var(--fg); }
+.bg { fill: var(--panel); stroke: var(--line); }
+/* SVG */
+  text { fill: currentColor; }
+  .lbl { font: 600 13px var(--sans); }
+  .sub { font: 400 11px var(--mono); fill: var(--muted); }
+  .in { font: 400 11px var(--mono); }
+  .ev { font: 600 12px var(--sans); }
+  .sync { font: 400 11px var(--mono); }
+  .note { font: 400 11.5px var(--sans); fill: var(--muted); }
+  .colh { font: 600 14px var(--sans); }
+  .tag { font: 500 11px var(--mono); fill: var(--c); }
+  .guide { stroke: var(--line); stroke-dasharray: 3 4; }
+  .rule { stroke: var(--line); }
+  .tick { stroke: var(--fg); stroke-width: 1.2; }
+  .arrow { fill: none; stroke: var(--fg); stroke-width: 1.3; }
+  .move { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+  .ah { fill: var(--fg); }
+  .dot { fill: var(--fg); }
+  .bracket { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+  .bar, .chip { fill: var(--c); fill-opacity: var(--bar-op); stroke: var(--c); stroke-width: 1.2; }
+  .bar-slots { fill: url(#f1-slots); stroke: var(--frame); stroke-width: 1.2; }
+  .slot-a { fill: var(--frame); fill-opacity: .5; }
+  .slot-b { fill: var(--frame); fill-opacity: .28; }
+  .slot-c { fill: var(--frame); fill-opacity: .1; }
+  .blk { fill: var(--fg); fill-opacity: .06; stroke: var(--fg); stroke-opacity: .3; }
+  .wait { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+  .wait-t { font: 400 10.5px var(--mono); fill: var(--muted); }
+  .track { fill: var(--fg); fill-opacity: .035; }
+  .window { fill: url(#f2-hatch); stroke: var(--fg); stroke-opacity: .5; stroke-dasharray: 4 3; }
+  .hatch { stroke: var(--fg); stroke-opacity: .28; stroke-width: 1.4; }
+  .box { fill: var(--bg); stroke: var(--line); }
+  .idle { fill: var(--panel); fill-opacity: .75; }
+  .ls-device { --c: var(--device); }
+  .ls-scene { --c: var(--scene); }
+  .ls-surface { --c: var(--surface); }
+  .ls-swapchain { --c: var(--swapchain); }
+  .ls-image { --c: var(--image); }
+  .ls-frame { --c: var(--frame); }
+  .ls-open { --c: var(--muted); }
+  .ls-open .chip { fill: none; stroke-dasharray: 4 3; }
+  .chip.on { fill-opacity: calc(var(--bar-op) * 3); stroke-width: 1.6; }
+  .chip.dash { stroke-dasharray: 4 3; }
+</style>
+<rect class="bg" x="-15.5" y="-15.5" width="1031" height="387" rx="10"/>
+          <defs>
+            <pattern id="f1-slots" width="18" height="22" patternUnits="userSpaceOnUse">
+              <rect x="0" y="0" width="6" height="22" class="slot-a"/>
+              <rect x="6" y="0" width="6" height="22" class="slot-b"/>
+              <rect x="12" y="0" width="6" height="22" class="slot-c"/>
+            </pattern>
+            <marker id="f4-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 0L10 5L0 10z" class="ah"/>
+            </marker>
+          </defs>
+
+          <!-- events -->
+          <g>
+            <line x1="340" y1="32" x2="340" y2="118" class="guide"/>
+            <line x1="340" y1="150" x2="340" y2="332" class="guide"/>
+            <line x1="480" y1="32" x2="480" y2="332" class="guide"/>
+            <line x1="640" y1="32" x2="640" y2="332" class="guide"/>
+            <text x="340" y="22" text-anchor="middle" class="ev">size change seen</text>
+            <text x="480" y="22" text-anchor="middle" class="ev">waitIdle() returns</text>
+            <text x="640" y="22" text-anchor="middle" class="ev">Presenter swapped</text>
+          </g>
+
+          <!-- lane labels -->
+          <text x="16" y="52" class="lbl">Host</text>
+          <text x="16" y="66" class="sub">App · Governor</text>
+          <text x="16" y="104" class="lbl">Graphics queue</text>
+          <text x="16" y="118" class="sub">GPU-bound</text>
+
+          <!-- tracks -->
+          <rect x="200" y="40" width="790" height="26" class="track"/>
+          <rect x="200" y="92" width="790" height="26" class="track"/>
+
+          <!-- host -->
+          <rect x="200" y="42" width="36" height="22" rx="3" class="blk"/>
+          <rect x="248" y="42" width="36" height="22" rx="3" class="blk"/>
+          <rect x="296" y="42" width="36" height="22" rx="3" class="blk"/>
+          <rect x="342" y="42" width="136" height="22" rx="3" class="wait"/>
+          <g class="ls-swapchain">
+            <rect x="484" y="42" width="150" height="22" rx="3" class="bar"/>
+          </g>
+          <rect x="646" y="42" width="66" height="22" rx="3" class="blk"/>
+          <rect x="720" y="42" width="36" height="22" rx="3" class="blk"/>
+          <rect x="768" y="42" width="36" height="22" rx="3" class="blk"/>
+          <rect x="816" y="42" width="36" height="22" rx="3" class="blk"/>
+          <text x="218" y="57" text-anchor="middle" class="in">f5</text>
+          <text x="266" y="57" text-anchor="middle" class="in">f6</text>
+          <text x="314" y="57" text-anchor="middle" class="in">f7</text>
+          <text x="410" y="57" text-anchor="middle" class="wait-t">waitIdle()</text>
+          <text x="559" y="57" text-anchor="middle" class="in">new Presenter(old)</text>
+          <text x="679" y="57" text-anchor="middle" class="in">setExtent</text>
+          <text x="738" y="57" text-anchor="middle" class="in">f8</text>
+          <text x="786" y="57" text-anchor="middle" class="in">f9</text>
+          <text x="834" y="57" text-anchor="middle" class="in">f10</text>
+
+          <!-- graphics -->
+          <rect x="200" y="94" width="36" height="22" rx="3" class="blk"/>
+          <rect x="240" y="94" width="78" height="22" rx="3" class="blk"/>
+          <rect x="320" y="94" width="78" height="22" rx="3" class="blk"/>
+          <rect x="400" y="94" width="78" height="22" rx="3" class="blk"/>
+          <rect x="760" y="94" width="78" height="22" rx="3" class="blk"/>
+          <rect x="840" y="94" width="78" height="22" rx="3" class="blk"/>
+          <rect x="920" y="94" width="70" height="22" rx="3" class="blk"/>
+          <text x="218" y="109" text-anchor="middle" class="in">f4</text>
+          <text x="279" y="109" text-anchor="middle" class="in">f5</text>
+          <text x="359" y="109" text-anchor="middle" class="in">f6</text>
+          <text x="439" y="109" text-anchor="middle" class="in">f7</text>
+          <text x="620" y="109" text-anchor="middle" class="note">idle</text>
+          <text x="799" y="109" text-anchor="middle" class="in">f8</text>
+          <text x="879" y="109" text-anchor="middle" class="in">f9</text>
+          <text x="955" y="109" text-anchor="middle" class="in">f10</text>
+
+          <!-- sync -->
+          <line x1="474" y1="92" x2="474" y2="68" class="arrow" marker-end="url(#f4-ah)"/>
+          <text x="468" y="84" text-anchor="end" class="sync">queue empty</text>
+          <path d="M240 122 V128 H478 V122" class="bracket"/>
+          <text x="359" y="142" text-anchor="middle" class="note">still drawing into Presenter 1</text>
+
+          <!-- lifespans -->
+          <line x1="16" y1="150" x2="990" y2="150" class="rule"/>
+          <text x="16" y="175" class="lbl">Presenter 1</text>
+          <text x="16" y="189" class="sub">swapchain 1</text>
+          <text x="16" y="221" class="lbl">Presenter 2</text>
+          <text x="16" y="235" class="sub">swapchain 2</text>
+          <text x="16" y="267" class="lbl">Frames in flight</text>
+          <text x="16" y="281" class="sub">FrameStatePool ×3</text>
+          <text x="16" y="319" class="lbl">Renderer</text>
+          <text x="16" y="333" class="sub">+ sample subclass</text>
+
+          <g class="ls-swapchain">
+            <rect x="200" y="162" width="438" height="22" rx="4" class="bar"/>
+            <text x="210" y="177" class="in">swapchain · views · depth · framebuffers</text>
+            <rect x="484" y="208" width="506" height="22" rx="4" class="bar"/>
+            <text x="494" y="223" class="in">swapchain · views · depth · framebuffers at the new extent</text>
+          </g>
+          <rect x="490" y="163" width="147" height="20" class="idle"/>
+          <text x="564" y="177" text-anchor="middle" class="note">retired</text>
+          <line x1="490" y1="186" x2="490" y2="206" class="arrow" marker-end="url(#f4-ah)"/>
+          <text x="496" y="200" class="sync">oldSwapchain</text>
+
+          <rect x="200" y="254" width="790" height="22" rx="4" class="bar-slots"/>
+          <rect x="480" y="255" width="240" height="20" class="idle"/>
+          <text x="600" y="269" text-anchor="middle" class="note">kept, idle</text>
+          <text x="724" y="292" class="sync">f8's slot is handed out without a wait</text>
+
+          <g class="ls-scene">
+            <rect x="200" y="306" width="790" height="22" rx="4" class="bar"/>
+            <text x="210" y="321" class="in">render pass · pipelines · scene resources</text>
+          </g>
+          <line x1="679" y1="328" x2="679" y2="334" class="tick"/>
+          <text x="683" y="346" class="sync">setExtent(): viewport and scissor are dynamic</text>
+        </svg>

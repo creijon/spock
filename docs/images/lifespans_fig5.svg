@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1032" height="552" viewBox="-16 -16 1032 552" role="img" aria-label="The FrameStatePool holds a ring of three FrameStates and lends out the one at m_nextFrame. Each FrameState holds a command buffer, a binary semaphore for the acquired image, a timeline semaphore with the value to wait for, the image index, extra semaphores, and the subclass's own resources. A borrow waits for the slot's timeline, acquires an image, records, and submits, signalling the next timeline value. Releasing the guard moves on to the next slot. If no image is acquired, nothing is submitted. If recording throws, abandonFrame() makes an empty submission that signals the timeline.">
+<style>
+:root { --bg: #f4f5f7;
+    --panel: #ffffff;
+    --fg: #171b24;
+    --muted: #5a6172;
+    --line: #cfd4dc;
+    --device: #4a55a2;
+    --scene: #5b7f1a;
+    --surface: #9a6a00;
+    --swapchain: #8045b8;
+    --image: #b8325e;
+    --frame: #0f7f86;
+    --bar-op: .14;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e1116; --panel: #161a21; --fg: #e6e8ee; --muted: #9aa1b0; --line: #2e3440;
+    --device: #9aa5ee; --scene: #a9cf63; --surface: #e2b552; --swapchain: #c39af0; --image: #f28fb1; --frame: #55c9cf;
+    --bar-op: .22;
+    color-scheme: dark; } }
+:root { color: var(--fg); }
+.bg { fill: var(--panel); stroke: var(--line); }
+/* SVG */
+  text { fill: currentColor; }
+  .lbl { font: 600 13px var(--sans); }
+  .sub { font: 400 11px var(--mono); fill: var(--muted); }
+  .in { font: 400 11px var(--mono); }
+  .ev { font: 600 12px var(--sans); }
+  .sync { font: 400 11px var(--mono); }
+  .note { font: 400 11.5px var(--sans); fill: var(--muted); }
+  .colh { font: 600 14px var(--sans); }
+  .tag { font: 500 11px var(--mono); fill: var(--c); }
+  .guide { stroke: var(--line); stroke-dasharray: 3 4; }
+  .rule { stroke: var(--line); }
+  .tick { stroke: var(--fg); stroke-width: 1.2; }
+  .arrow { fill: none; stroke: var(--fg); stroke-width: 1.3; }
+  .move { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+  .ah { fill: var(--fg); }
+  .dot { fill: var(--fg); }
+  .bracket { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+  .bar, .chip { fill: var(--c); fill-opacity: var(--bar-op); stroke: var(--c); stroke-width: 1.2; }
+  .bar-slots { fill: url(#f1-slots); stroke: var(--frame); stroke-width: 1.2; }
+  .slot-a { fill: var(--frame); fill-opacity: .5; }
+  .slot-b { fill: var(--frame); fill-opacity: .28; }
+  .slot-c { fill: var(--frame); fill-opacity: .1; }
+  .blk { fill: var(--fg); fill-opacity: .06; stroke: var(--fg); stroke-opacity: .3; }
+  .wait { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+  .wait-t { font: 400 10.5px var(--mono); fill: var(--muted); }
+  .track { fill: var(--fg); fill-opacity: .035; }
+  .window { fill: url(#f2-hatch); stroke: var(--fg); stroke-opacity: .5; stroke-dasharray: 4 3; }
+  .hatch { stroke: var(--fg); stroke-opacity: .28; stroke-width: 1.4; }
+  .box { fill: var(--bg); stroke: var(--line); }
+  .idle { fill: var(--panel); fill-opacity: .75; }
+  .ls-device { --c: var(--device); }
+  .ls-scene { --c: var(--scene); }
+  .ls-surface { --c: var(--surface); }
+  .ls-swapchain { --c: var(--swapchain); }
+  .ls-image { --c: var(--image); }
+  .ls-frame { --c: var(--frame); }
+  .ls-open { --c: var(--muted); }
+  .ls-open .chip { fill: none; stroke-dasharray: 4 3; }
+  .chip.on { fill-opacity: calc(var(--bar-op) * 3); stroke-width: 1.6; }
+  .chip.dash { stroke-dasharray: 4 3; }
+</style>
+<rect class="bg" x="-15.5" y="-15.5" width="1031" height="551" rx="10"/>
+          <defs>
+            <marker id="f5-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 0L10 5L0 10z" class="ah"/>
+            </marker>
+          </defs>
+
+          <!-- pool -->
+          <rect x="20" y="20" width="370" height="190" rx="8" class="box"/>
+          <text x="34" y="42" class="lbl">FrameStatePool</text>
+          <text x="376" y="42" text-anchor="end" class="sub">owned by the Governor</text>
+          <g class="ls-frame">
+            <rect x="44" y="60" width="80" height="40" rx="4" class="chip on"/>
+            <rect x="154" y="60" width="80" height="40" rx="4" class="chip"/>
+            <rect x="264" y="60" width="80" height="40" rx="4" class="chip"/>
+          </g>
+          <text x="84" y="84" text-anchor="middle" class="in">slot 0</text>
+          <text x="194" y="84" text-anchor="middle" class="in">slot 1</text>
+          <text x="304" y="84" text-anchor="middle" class="in">slot 2</text>
+          <line x1="126" y1="80" x2="152" y2="80" class="arrow" marker-end="url(#f5-ah)"/>
+          <line x1="236" y1="80" x2="262" y2="80" class="arrow" marker-end="url(#f5-ah)"/>
+          <path d="M304 102 V120 H84 V104" class="arrow" marker-end="url(#f5-ah)"/>
+          <text x="34" y="146" class="in">m_nextFrame → slot 0, borrowed</text>
+          <text x="34" y="166" class="sub">a second acquireFrame() throws</text>
+          <text x="34" y="184" class="sub">until the guard gives it back,</text>
+          <text x="34" y="202" class="sub">then m_nextFrame moves on</text>
+
+          <!-- frame state -->
+          <rect x="420" y="20" width="560" height="190" rx="8" class="box"/>
+          <text x="434" y="42" class="lbl">FrameState</text>
+          <text x="966" y="42" text-anchor="end" class="sub">one per slot, from createFrameFunc()</text>
+          <g class="ls-frame">
+            <rect x="434" y="54" width="106" height="20" rx="4" class="chip"/>
+            <text x="444" y="68" class="in">commandBuffer</text>
+            <rect x="434" y="80" width="80" height="20" rx="4" class="chip"/>
+            <text x="444" y="94" class="in">semaphore</text>
+            <rect x="434" y="106" width="178" height="20" rx="4" class="chip"/>
+            <text x="444" y="120" class="in">timeline · timelineValue</text>
+            <rect x="434" y="132" width="86" height="20" rx="4" class="chip"/>
+            <text x="444" y="146" class="in">imageIndex</text>
+            <rect x="434" y="158" width="192" height="20" rx="4" class="chip"/>
+            <text x="444" y="172" class="in">extraWait/SignalSemaphores</text>
+            <rect x="434" y="184" width="139" height="20" rx="4" class="chip dash"/>
+            <text x="444" y="198" class="in">+ subclass members</text>
+          </g>
+          <text x="640" y="68" class="sub">recorded on every borrow</text>
+          <text x="640" y="94" class="sub">signalled when its image is acquired</text>
+          <text x="640" y="120" class="sub">the GPU's progress · the value to wait for</text>
+          <text x="640" y="146" class="sub">set by Presenter::acquireFrame()</text>
+          <text x="640" y="172" class="sub">joined to the submit, then cleared</text>
+          <text x="640" y="198" class="sub">s04 line vertices · s09 sort buffer · s13 image</text>
+
+          <!-- one borrow -->
+          <text x="20" y="244" class="lbl">One borrow, in Governor::renderFrame()</text>
+
+          <rect x="20" y="258" width="168" height="100" rx="8" class="box"/>
+          <text x="32" y="280" class="lbl">acquireFrame()</text>
+          <text x="32" y="300" class="sub">waits until timeline</text>
+          <text x="32" y="316" class="sub">reaches timelineValue</text>
+          <text x="32" y="332" class="sub">(throws after 5 s)</text>
+
+          <rect x="218" y="258" width="168" height="100" rx="8" class="box"/>
+          <text x="230" y="280" class="lbl">acquire image</text>
+          <text x="230" y="300" class="sub">acquireNextImage()</text>
+          <text x="230" y="316" class="sub">sets imageIndex and</text>
+          <text x="230" y="332" class="sub">signals semaphore</text>
+
+          <rect x="416" y="258" width="168" height="100" rx="8" class="box"/>
+          <text x="428" y="280" class="lbl">record</text>
+          <text x="428" y="300" class="sub">recordFrame() into</text>
+          <text x="428" y="316" class="sub">framebuffer[image]</text>
+
+          <rect x="614" y="258" width="168" height="100" rx="8" class="box"/>
+          <text x="626" y="280" class="lbl">submit()</text>
+          <text x="626" y="300" class="sub">waits on semaphore,</text>
+          <text x="626" y="316" class="sub">signals the timeline</text>
+          <text x="626" y="332" class="sub">at timelineValue + 1,</text>
+          <text x="626" y="348" class="sub">then increments it</text>
+
+          <rect x="812" y="258" width="168" height="100" rx="8" class="box"/>
+          <text x="824" y="280" class="lbl">release</text>
+          <text x="824" y="300" class="sub">~FrameStateGuard()</text>
+          <text x="824" y="316" class="sub">m_nextFrame + 1</text>
+
+          <line x1="190" y1="290" x2="216" y2="290" class="arrow" marker-end="url(#f5-ah)"/>
+          <line x1="388" y1="290" x2="414" y2="290" class="arrow" marker-end="url(#f5-ah)"/>
+          <line x1="586" y1="290" x2="612" y2="290" class="arrow" marker-end="url(#f5-ah)"/>
+          <line x1="784" y1="290" x2="810" y2="290" class="arrow" marker-end="url(#f5-ah)"/>
+
+          <!-- branches -->
+          <line x1="302" y1="360" x2="302" y2="402" class="arrow" marker-end="url(#f5-ah)"/>
+          <text x="308" y="386" class="sync">out of date, timeout</text>
+          <line x1="500" y1="360" x2="500" y2="402" class="arrow" marker-end="url(#f5-ah)"/>
+          <text x="506" y="386" class="sync">throws</text>
+
+          <rect x="218" y="404" width="168" height="84" rx="8" class="box"/>
+          <text x="230" y="426" class="lbl">no image</text>
+          <text x="230" y="446" class="sub">nothing submitted;</text>
+          <text x="230" y="462" class="sub">timelineValue stays,</text>
+          <text x="230" y="478" class="sub">so no wait next time</text>
+
+          <rect x="416" y="404" width="168" height="84" rx="8" class="box"/>
+          <text x="428" y="426" class="lbl">abandonFrame()</text>
+          <text x="428" y="446" class="sub">empty submit: waits</text>
+          <text x="428" y="462" class="sub">on semaphore, signals</text>
+          <text x="428" y="478" class="sub">the timeline, rethrows</text>
+
+          <path d="M302 488 V506 H896 V362" class="arrow" marker-end="url(#f5-ah)"/>
+          <path d="M500 488 V506" class="arrow"/>
+          <circle cx="500" cy="506" r="2.5" class="dot"/>
+          <text x="606" y="500" class="sync">released on return or throw</text>
+        </svg>

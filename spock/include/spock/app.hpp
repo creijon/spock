@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "controller.hpp"
+#include "governor.hpp"
 #include "types.hpp"
 #include "window.hpp"
 
@@ -35,7 +35,7 @@ namespace spock
         virtual ~App() = default;
 
 #if defined(__ANDROID__)
-        // Returns when the activity is destroyed. The Foundry and Controller are created for the first native window.
+        // Returns when the activity is destroyed. The Foundry and Governor are created for the first native window.
         void run(android_app *androidApp);
 #else
         void run();
@@ -44,7 +44,7 @@ namespace spock
     protected:
         virtual FoundryPtr createFoundry() const;
 
-        // Called by the Controller, which picks the color format and the number of frames in flight.
+        // Called by the Governor, which picks the color format and the number of frames in flight.
         virtual std::unique_ptr<Renderer> createRenderer(vk::Format colorFormat, uint32_t framesInFlight) = 0;
 
         // Called once per frame before rendering.
@@ -53,24 +53,24 @@ namespace spock
         template <typename T>
         T &renderer()
         {
-            return static_cast<T &>(m_controller->renderer());
+            return static_cast<T &>(m_governor->renderer());
         }
 
-        // Members are destroyed in reverse order, which matters here: the controller's swapchain must go
+        // Members are destroyed in reverse order, which matters here: the governor's swapchain must go
         // before the window's surface, and the surface before the instance.
         vk::raii::Context m_context{};
         vk::raii::Instance m_instance{nullptr};
 
         Window m_window;
         FoundryPtr m_foundry;
-        std::unique_ptr<Controller> m_controller;
+        std::unique_ptr<Governor> m_governor;
 
         std::chrono::microseconds m_time{};
 
         const std::chrono::microseconds m_frameDuration;
 
     private:
-        void createController();
+        void createGovernor();
 
         // Updates and renders a frame, then rebuilds the Presenter if the window has changed size.
         void renderFrame();

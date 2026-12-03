@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1032" height="416" viewBox="-16 -16 1032 416" role="img" aria-label="Five frames across the compute queue, host, graphics queue and present engine. Frame slot 0 is used by f0 and then f3; its timeline semaphore frees it when f0's GPU work ends. Image 0 is used by f0 and then f4; f0's render-finished semaphore is only known to be free when f4 acquires image 0 again. In between, a per-slot semaphore would be reused while the present engine may still hold it.">
+<style>
+:root { --bg: #f4f5f7;
+    --panel: #ffffff;
+    --fg: #171b24;
+    --muted: #5a6172;
+    --line: #cfd4dc;
+    --device: #4a55a2;
+    --scene: #5b7f1a;
+    --surface: #9a6a00;
+    --swapchain: #8045b8;
+    --image: #b8325e;
+    --frame: #0f7f86;
+    --bar-op: .14;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e1116; --panel: #161a21; --fg: #e6e8ee; --muted: #9aa1b0; --line: #2e3440;
+    --device: #9aa5ee; --scene: #a9cf63; --surface: #e2b552; --swapchain: #c39af0; --image: #f28fb1; --frame: #55c9cf;
+    --bar-op: .22;
+    color-scheme: dark; } }
+:root { color: var(--fg); }
+.bg { fill: var(--panel); stroke: var(--line); }
+/* SVG */
+  text { fill: currentColor; }
+  .lbl { font: 600 13px var(--sans); }
+  .sub { font: 400 11px var(--mono); fill: var(--muted); }
+  .in { font: 400 11px var(--mono); }
+  .ev { font: 600 12px var(--sans); }
+  .sync { font: 400 11px var(--mono); }
+  .note { font: 400 11.5px var(--sans); fill: var(--muted); }
+  .colh { font: 600 14px var(--sans); }
+  .tag { font: 500 11px var(--mono); fill: var(--c); }
+  .guide { stroke: var(--line); stroke-dasharray: 3 4; }
+  .rule { stroke: var(--line); }
+  .tick { stroke: var(--fg); stroke-width: 1.2; }
+  .arrow { fill: none; stroke: var(--fg); stroke-width: 1.3; }
+  .move { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+  .ah { fill: var(--fg); }
+  .dot { fill: var(--fg); }
+  .bracket { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+  .bar, .chip { fill: var(--c); fill-opacity: var(--bar-op); stroke: var(--c); stroke-width: 1.2; }
+  .bar-slots { fill: url(#f1-slots); stroke: var(--frame); stroke-width: 1.2; }
+  .slot-a { fill: var(--frame); fill-opacity: .5; }
+  .slot-b { fill: var(--frame); fill-opacity: .28; }
+  .slot-c { fill: var(--frame); fill-opacity: .1; }
+  .blk { fill: var(--fg); fill-opacity: .06; stroke: var(--fg); stroke-opacity: .3; }
+  .wait { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+  .wait-t { font: 400 10.5px var(--mono); fill: var(--muted); }
+  .track { fill: var(--fg); fill-opacity: .035; }
+  .window { fill: url(#f2-hatch); stroke: var(--fg); stroke-opacity: .5; stroke-dasharray: 4 3; }
+  .hatch { stroke: var(--fg); stroke-opacity: .28; stroke-width: 1.4; }
+  .box { fill: var(--bg); stroke: var(--line); }
+  .idle { fill: var(--panel); fill-opacity: .75; }
+  .ls-device { --c: var(--device); }
+  .ls-scene { --c: var(--scene); }
+  .ls-surface { --c: var(--surface); }
+  .ls-swapchain { --c: var(--swapchain); }
+  .ls-image { --c: var(--image); }
+  .ls-frame { --c: var(--frame); }
+  .ls-open { --c: var(--muted); }
+  .ls-open .chip { fill: none; stroke-dasharray: 4 3; }
+  .chip.on { fill-opacity: calc(var(--bar-op) * 3); stroke-width: 1.6; }
+  .chip.dash { stroke-dasharray: 4 3; }
+</style>
+<rect class="bg" x="-15.5" y="-15.5" width="1031" height="415" rx="10"/>
+          <defs>
+            <marker id="f2-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 0L10 5L0 10z" class="ah"/>
+            </marker>
+            <pattern id="f2-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="6" class="hatch"/>
+            </pattern>
+          </defs>
+
+          <text x="990" y="20" text-anchor="end" class="note">3 frames in flight · 4 swapchain images · GPU-bound</text>
+
+          <!-- lane labels -->
+          <text x="16" y="48" class="lbl">Compute queue</text>
+          <text x="16" y="62" class="sub">s13, t003</text>
+          <text x="16" y="100" class="lbl">Host</text>
+          <text x="16" y="114" class="sub">Governor::renderFrame()</text>
+          <text x="16" y="152" class="lbl">Graphics queue</text>
+          <text x="16" y="166" class="sub">Governor::submit()</text>
+          <text x="16" y="222" class="lbl">Present engine</text>
+          <text x="16" y="236" class="sub">on screen</text>
+
+          <!-- tracks -->
+          <rect x="200" y="36" width="790" height="26" class="track"/>
+          <rect x="200" y="88" width="790" height="26" class="track"/>
+          <rect x="200" y="140" width="790" height="26" class="track"/>
+          <rect x="200" y="210" width="790" height="26" class="track"/>
+
+          <!-- compute -->
+          <g class="ls-frame">
+            <rect x="242" y="38" width="40" height="22" rx="3" class="bar"/>
+            <rect x="427" y="38" width="40" height="22" rx="3" class="bar"/>
+          </g>
+          <rect x="292" y="38" width="40" height="22" rx="3" class="blk"/>
+          <rect x="342" y="38" width="40" height="22" rx="3" class="blk"/>
+          <rect x="567" y="38" width="40" height="22" rx="3" class="blk"/>
+          <text x="262" y="53" text-anchor="middle" class="in">f0</text>
+          <text x="312" y="53" text-anchor="middle" class="in">f1</text>
+          <text x="362" y="53" text-anchor="middle" class="in">f2</text>
+          <text x="447" y="53" text-anchor="middle" class="in">f3</text>
+          <text x="587" y="53" text-anchor="middle" class="in">f4</text>
+
+          <!-- host -->
+          <g class="ls-frame">
+            <rect x="200" y="90" width="40" height="22" rx="3" class="bar"/>
+            <rect x="385" y="90" width="40" height="22" rx="3" class="bar"/>
+          </g>
+          <rect x="250" y="90" width="40" height="22" rx="3" class="blk"/>
+          <rect x="300" y="90" width="40" height="22" rx="3" class="blk"/>
+          <rect x="525" y="90" width="40" height="22" rx="3" class="blk"/>
+          <rect x="350" y="90" width="34" height="22" rx="3" class="wait"/>
+          <rect x="435" y="90" width="89" height="22" rx="3" class="wait"/>
+          <text x="220" y="105" text-anchor="middle" class="in">f0</text>
+          <text x="270" y="105" text-anchor="middle" class="in">f1</text>
+          <text x="320" y="105" text-anchor="middle" class="in">f2</text>
+          <text x="367" y="105" text-anchor="middle" class="wait-t">wait</text>
+          <text x="405" y="105" text-anchor="middle" class="in">f3</text>
+          <text x="480" y="105" text-anchor="middle" class="wait-t">wait</text>
+          <text x="545" y="105" text-anchor="middle" class="in">f4</text>
+
+          <!-- graphics -->
+          <g class="ls-frame">
+            <rect x="246" y="142" width="138" height="22" rx="3" class="bar"/>
+            <rect x="666" y="142" width="138" height="22" rx="3" class="bar"/>
+          </g>
+          <rect x="386" y="142" width="138" height="22" rx="3" class="blk"/>
+          <rect x="526" y="142" width="138" height="22" rx="3" class="blk"/>
+          <rect x="806" y="142" width="138" height="22" rx="3" class="blk"/>
+          <text x="315" y="157" text-anchor="middle" class="in">f0 · slot 0 · img 0</text>
+          <text x="455" y="157" text-anchor="middle" class="in">f1 · slot 1 · img 1</text>
+          <text x="595" y="157" text-anchor="middle" class="in">f2 · slot 2 · img 2</text>
+          <text x="735" y="157" text-anchor="middle" class="in">f3 · slot 0 · img 3</text>
+          <text x="875" y="157" text-anchor="middle" class="in">f4 · slot 1 · img 0</text>
+
+          <!-- present -->
+          <g class="ls-image">
+            <rect x="386" y="212" width="138" height="22" rx="3" class="bar"/>
+            <rect x="946" y="212" width="44" height="22" rx="3" class="bar"/>
+          </g>
+          <rect x="526" y="212" width="138" height="22" rx="3" class="blk"/>
+          <rect x="666" y="212" width="138" height="22" rx="3" class="blk"/>
+          <rect x="806" y="212" width="138" height="22" rx="3" class="blk"/>
+          <text x="455" y="227" text-anchor="middle" class="in">img 0</text>
+          <text x="595" y="227" text-anchor="middle" class="in">img 1</text>
+          <text x="735" y="227" text-anchor="middle" class="in">img 2</text>
+          <text x="875" y="227" text-anchor="middle" class="in">img 3</text>
+          <text x="968" y="227" text-anchor="middle" class="in">img 0</text>
+
+          <!-- sync -->
+          <line x1="385" y1="140" x2="385" y2="116" class="arrow" marker-end="url(#f2-ah)"/>
+          <text x="391" y="131" class="sync">timeline: slot 0 free</text>
+          <line x1="385" y1="166" x2="385" y2="208" class="arrow" marker-end="url(#f2-ah)"/>
+          <text x="391" y="186" class="sync">renderFinished[img 0]</text>
+          <circle cx="525" cy="210" r="2.5" class="dot"/>
+          <path d="M525 210 V202 H806 V168" class="arrow" marker-end="url(#f2-ah)"/>
+          <text x="600" y="196" class="sync">acquire semaphore: img 0 free</text>
+          <path d="M467 62 V80 H660 V138" class="arrow" marker-end="url(#f2-ah)"/>
+          <text x="478" y="76" class="sync">computeTimeline</text>
+
+          <!-- lifespans -->
+          <line x1="16" y1="258" x2="990" y2="258" class="rule"/>
+          <text x="16" y="290" class="lbl">Frame slot 0</text>
+          <text x="16" y="304" class="sub">FrameState</text>
+          <text x="16" y="336" class="lbl">Image 0</text>
+          <text x="16" y="350" class="sub">+ renderFinished[0]</text>
+          <g class="ls-frame">
+            <rect x="200" y="280" width="185" height="22" rx="4" class="bar"/>
+            <text x="208" y="295" class="in">f0: record → GPU done</text>
+            <rect x="387" y="280" width="418" height="22" rx="4" class="bar"/>
+            <text x="535" y="295" class="in">f3: record → GPU done</text>
+          </g>
+          <g class="ls-image">
+            <rect x="200" y="326" width="325" height="22" rx="4" class="bar"/>
+            <text x="208" y="341" class="in">f0: acquired → presented</text>
+            <rect x="527" y="326" width="418" height="22" rx="4" class="bar"/>
+            <text x="537" y="341" class="in">f4: acquired again</text>
+          </g>
+          <rect x="385" y="272" width="140" height="84" class="window"/>
+          <text x="455" y="374" text-anchor="middle" class="sync">a per-slot semaphore would be reused here</text>
+        </svg>

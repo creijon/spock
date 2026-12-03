@@ -3,7 +3,7 @@
 ## Design Goals
 
 - Allow rapid iteration: minimal setup for new projects, runtime shader compilation.
-- Cross platform: Linux, Windows and MacOS currently supported.
+- Cross platform: Linux, Windows and MacOS currently supported. (Partial Android Support)
 - Thin abstraction: use Vulkan_Hpp RAII to simplify Vulkan API but not hide it.
 
 ## Architectural Overview
@@ -18,11 +18,11 @@ Each of the samples demonstrates a focused use case such as a spinning cube, ins
 
 The framework is built around a handful of classes, each owning one part of the Vulkan lifecycle:
 
-- `App` — owns the `vk::raii::Context` and `vk::raii::Instance`, the `Window`, the `Foundry` and the `Controller`. `run()` drives a fixed-timestep main loop: poll events, call `update()`, render a frame, then detect window resizes and tell the controller to rebuild. Subclasses implement `createRenderer(colorFormat, framesInFlight)` and `update()`, and can override `createFoundry()` to request extra queues, extensions or device features. `renderer<T>()` returns the renderer as the subclass's own type.
-- `Window` — owns the platform window, its Vulkan surface and its input state (cursor, mouse buttons, scroll wheel). The surface lives exactly as long as the window, so the `Foundry` and `Controller` only borrow it. GLFW is an implementation detail confined to `window.cpp`.
+- `App` — owns the `vk::raii::Context` and `vk::raii::Instance`, the `Window`, the `Foundry` and the `Governor`. `run()` drives a fixed-timestep main loop: poll events, call `update()`, render a frame, then detect window resizes and tell the governor to rebuild. Subclasses implement `createRenderer(colorFormat, framesInFlight)` and `update()`, and can override `createFoundry()` to request extra queues, extensions or device features. `renderer<T>()` returns the renderer as the subclass's own type.
+- `Window` — owns the platform window, its Vulkan surface and its input state (cursor, mouse buttons, scroll wheel). The surface lives exactly as long as the window, so the `Foundry` and `Governor` only borrow it. GLFW is an implementation detail confined to `window.cpp`.
 - `Foundry` — owns the physical device, logical device, queues (graphics, present, compute, transfer, and video decode when requested) and their command pools, and creates swapchains for a surface. It is given the window's surface only to choose a device that can present to it, and doesn't keep it, so the surface can be replaced without losing the device. It delegates the choice of physical device to `selectDevice()` and keeps the resulting `QueueFamilies`, which record the family index used for each queue, along with the device extensions it enabled.
 - `selectDevice()` — used by the `Foundry` to enumerate physical devices and select the best one that meets the required extensions.  It returns the winning `vk::raii::PhysicalDevice` and its `QueueFamilies`.
-- `Controller` — owns the `Renderer`, the `Presenter` and the `FrameStatePool`, destroying the frames first and the renderer last. `renderFrame()` runs the frame loop and submits each frame to the graphics queue. `resizeWindow()` replaces the `Presenter` at the new extent and keeps the renderer and the frames in flight. `releaseSurface()` destroys the `Presenter` so the surface can be destroyed, and `setSurface()` builds one on a new surface, keeping the device, renderer, pipelines, buffers and frames; this is what an Android app needs when its window goes away and comes back.
+- `Governor` — owns the `Renderer`, the `Presenter` and the `FrameStatePool`, destroying the frames first and the renderer last. `renderFrame()` runs the frame loop and submits each frame to the graphics queue. `resizeWindow()` replaces the `Presenter` at the new extent and keeps the renderer and the frames in flight. `releaseSurface()` destroys the `Presenter` so the surface can be destroyed, and `setSurface()` builds one on a new surface, keeping the device, renderer, pipelines, buffers and frames; this is what an Android app needs when its window goes away and comes back.
 - `Renderer` — owns the render pass, built once for the color and depth formats so it outlives any one swapchain, and the subclass's scene resources such as pipelines and buffers. `recordFrame()` calls the virtual `prepare(FrameState&)` for the subclass to record anything that must come before the render pass, such as layout transitions, then begins the render pass, sets the viewport and scissor, and calls the pure virtual `render(FrameState&)` for the subclass to record its draw commands.
 - `Presenter` — one per swapchain: owns the swapchain, its image views, the depth buffer, the framebuffers for the renderer's render pass and the per-image render-finished semaphores. Its constructor builds all of them and its destructor frees them, so a resize replaces the whole `Presenter`. `acquireFrame()` acquires an image, `acquireWait()` and `renderSignal()` give the semaphores the frame's submission must wait on and signal, and `present()` presents the image. The swapchain is created with the surface's current transform, so the presentation engine doesn't rotate the images; `preTransform()` returns it, and the renderer must rotate its output to match.
 - `FrameState` - the set of per-frame resources (command buffer, acquire semaphore and timeline semaphore) for one frame in flight.  A renderer can add semaphores to wait on or signal, to synchronize with other queues.  To extend, subclass and add per-frame resources such as dynamic vertex buffers or descriptor sets.
@@ -49,7 +49,7 @@ classDiagram
     class QueueFamilies {
     }
 
-    class Controller {
+    class Governor {
     }
 
     class Renderer {
@@ -68,15 +68,15 @@ classDiagram
     }
 
     App *-- Window
-    App *-- Controller
+    App *-- Governor
     App o-- Foundry : FoundryPtr
     Foundry *-- QueueFamilies
     Foundry ..> selectDevice : chooses the physical device
     selectDevice ..> QueueFamilies : returns
-    Controller o-- Foundry : FoundryPtr
-    Controller *-- Renderer
-    Controller *-- Presenter
-    Controller *-- FrameStatePool
+    Governor o-- Foundry : FoundryPtr
+    Governor *-- Renderer
+    Governor *-- Presenter
+    Governor *-- FrameStatePool
     Renderer o-- Foundry : FoundryPtr
     Presenter o-- Foundry : FoundryPtr
     Presenter ..> Renderer : framebuffers for its render pass
@@ -84,7 +84,7 @@ classDiagram
     FrameStatePool *-- "framesInFlight" FrameState
     FrameStatePool ..> FrameStateGuard : returns
     FrameStateGuard --> FrameState : borrows
-    Controller ..> FrameState : acquires and submits
+    Governor ..> FrameState : acquires and submits
     Renderer ..> FrameState : records
     Presenter ..> FrameState : presents
 ```
@@ -94,40 +94,11 @@ classDiagram
 Each iteration of `App::run()` does the following:
 
 1. `Window::pollEvents()` and `App::update()` (the subclass updates its simulation and camera).
-2. `Controller::renderFrame()` lazily creates the `FrameStatePool` on the first frame, then borrows the next `FrameState`, waiting on its timeline semaphore.
+2. `Governor::renderFrame()` lazily creates the `FrameStatePool` on the first frame, then borrows the next `FrameState`, waiting on its timeline semaphore.
 3. `Presenter::acquireFrame()` acquires the next swapchain image, signalling the frame's semaphore.
-4. The `Controller` calls `frame.commandBuffer.begin({})`, then `Renderer::recordFrame()` calls `prepare(frame)` to record commands outside the render pass. A `RenderPassWrapper` scopes the render pass into the `Presenter`'s framebuffer for the image; the viewport and scissor are set from the swapchain extent, and `render(frame)` records the subclass's commands. The `Controller` then calls `frame.commandBuffer.end()`. If recording throws, the `Controller` abandons the frame: an empty submission consumes its acquire semaphore and advances its timeline, so the frame can be used again, and the error propagates.
-5. `Controller::submit()` submits the command buffer to the graphics queue. It waits on the `Presenter`'s `acquireWait()` and the frame's extra waits, and signals the frame's timeline semaphore, the `Presenter`'s `renderSignal()` and the frame's extra signals. `Presenter::present()` then presents the image on the present queue.
-6. Back in `App`, a changed framebuffer size or a suboptimal/out-of-date result triggers `Controller::resizeWindow()`, which waits for the GPU and replaces the `Presenter`, handing the old swapchain over to the new one. The renderer, its render pass and the frames in flight are kept.
-
-### Resource wrappers and helpers
-
-Alongside the core classes, the library provides thin RAII wrappers over Vulkan resources and a set of free functions:
-
-```mermaid
-classDiagram
-    direction LR
-
-    class BufferWrapper {
-    }
-    class ImageWrapper {
-    }
-    class TextureWrapper {
-    }
-    class CubemapWrapper {
-    }
-    class DebugLines {
-    }
-    class Loader {
-    }
-
-    TextureWrapper *-- ImageWrapper
-    TextureWrapper *-- BufferWrapper : staging
-    CubemapWrapper *-- ImageWrapper
-    Loader ..> TextureWrapper : creates
-    Loader ..> CubemapWrapper : creates
-    DebugLines ..> BufferWrapper : uploads into
-```
+4. The `Governor` calls `frame.commandBuffer.begin({})`, then `Renderer::recordFrame()` calls `prepare(frame)` to record commands outside the render pass. A `RenderPassWrapper` scopes the render pass into the `Presenter`'s framebuffer for the image; the viewport and scissor are set from the swapchain extent, and `render(frame)` records the subclass's commands. The `Governor` then calls `frame.commandBuffer.end()`. If recording throws, the `Governor` abandons the frame: an empty submission consumes its acquire semaphore and advances its timeline, so the frame can be used again, and the error propagates.
+5. `Governor::submit()` submits the command buffer to the graphics queue. It waits on the `Presenter`'s `acquireWait()` and the frame's extra waits, and signals the frame's timeline semaphore, the `Presenter`'s `renderSignal()` and the frame's extra signals. `Presenter::present()` then presents the image on the present queue.
+6. Back in `App`, a changed framebuffer size or a suboptimal/out-of-date result triggers `Governor::resizeWindow()`, which waits for the GPU and replaces the `Presenter`, handing the old swapchain over to the new one. The renderer, its render pass and the frames in flight are kept.
 
 | Header | Contents |
 |---|---|
@@ -145,17 +116,20 @@ classDiagram
 
 There are a set of samples which demonstrate functions of Vulkan and the framework:
 
-- `s01_cube` — a completely self-contained renderer: the cube geometry and both shaders are defined inline in the source, with no external asset or shader files to load.
-- `s02_shaderlab` — demonstrates automatic shader compilation and hot-reloading via `FileWatcher`. The default shaders implement a simple ShaderToy-like interface.
-- `s03_instancing` — renders a 16x16 grid of sprites. The vertex buffer contains a single quad and the instance buffer contains position and color data for each instance.
-- `s04_debug_lines` — demonstrates `spock::DebugLines` and per-frame resources.
-- `s05_quad` — an even simpler example: a single textured quad, useful as a basis for 2D samples.
-- `s06_textured_cube` — extends `s01_cube` by loading a PNG from disk with `Loader::texture` and sampling it through a combined image sampler.
-- `s07_textured_sphere` — generates a sphere by subdividing and normalising the faces of a cube, then projects a cubemap onto it using the normals.
-- `s09_splat_hybrid` — demonstrates instanced rendering and the use of uniform and storage buffers. Derived from the tutorial “3D Gaussian Splatting in a Weekend”.
-- `s10_video_player_sw` — decodes a video file with FFmpeg and writes each YUV frame straight into persistently mapped. Only built when FFmpeg is found via `pkg-config`.
-- `s11_video_player_hw` — decodes a video on the GPU with Vulkan Video and FFmpeg. Only built with FFmpeg 7.1 or later.
-- `s12_compute_sort` — sorts a buffer of random floats on the GPU using VkRadixSort compute shaders on the compute queue.
+| Sample                  | Description                                                  |
+| ----------------------- | ------------------------------------------------------------ |
+| s01_cube                | A completely self-contained renderer: the cube geometry and both shaders are defined inline in the source, with no external asset or shader files to load. |
+| s02_shaderlab           | Demonstrates automatic shader compilation and hot-reloading via `FileWatcher`. The default shaders implement a simple ShaderToy-like interface. |
+| s03_instancing          | Renders a 16x16 grid of sprites. The vertex buffer contains a single quad and the instance buffer contains position and color data for each instance. |
+| s04_debug_lines         | Demonstrates `spock::DebugLines` and per-frame resources.    |
+| s05_quad                | A single textured quad, with logic for maintaining aspect ration.  Useful as a basis for 2D samples. |
+| s06_textured_cube       | Extends `s01_cube` by loading a PNG from disk with `Loader::texture` and sampling it through a combined image sampler. |
+| s07_textured_sphere     | Generates a sphere by subdividing and normalising the faces of a cube, then projects a cubemap onto it using the normals. |
+| s08_spherical_harmonics | Pre-processes the cubemap source texture from s07_textured_sphere into a set of spherical harmonic coefficients and projects this onto the sphere's surface.  Useful for demonstrating the principles of spherical harmonics. |
+| s09_splat_hybrid        | A simple 3DGS renderer using CPU sorting.  Derived from the tutorial “3D Gaussian Splatting in a Weekend”. |
+| s10_video_player_sw     | Decodes a video file with FFmpeg and writes each YUV frame straight into persistently mapped. Only built when FFmpeg is found via `pkg-config`. |
+| s11_video_player_hw     | Decodes a video on the GPU with Vulkan Video and FFmpeg. Only built with FFmpeg 7.1 or later. |
+| s12_compute_sort        | Sorts a buffer of random floats on the GPU using VkRadixSort compute shaders on the compute queue. |
 
 ## Building
 
@@ -250,6 +224,7 @@ Catch2 is fetched by CMake at configure time when the tests are enabled.
 - Windows builds use Win32 Vulkan platform definitions.
 - Linux builds support XCB and Wayland selection via the `VULKAN_HPP_USE_WAYLAND` option (Wayland by default).
 - MacOS builds use the Metal surface extension and enable portability enumeration so that MoltenVK is found.
+- Android is in the early stages of development.
 
 ### MacOS
 
@@ -263,7 +238,7 @@ brew install tbb onedpl
 
 ## Adding New Samples
 
-1. Create a class derived from `spock::Renderer` that overrides `render(spock::FrameState &frame)` and does whatever pipeline/buffer setup it needs in its constructor. The base constructor takes the `FoundryPtr`, the color format and number of frames in flight that the `Controller` passes to `createRenderer()`, clear color and clear depth/stencil values, and an optional flag to disable the depth buffer. Use `m_renderPass` from the base class when creating pipelines, and `m_extents` for anything sized to the window.
+1. Create a class derived from `spock::Renderer` that overrides `render(spock::FrameState &frame)` and does whatever pipeline/buffer setup it needs in its constructor. The base constructor takes the `FoundryPtr`, the color format and number of frames in flight that the `Governor` passes to `createRenderer()`, clear color and clear depth/stencil values, and an optional flag to disable the depth buffer. Use `m_renderPass` from the base class when creating pipelines, and `m_extents` for anything sized to the window.
 2. If the renderer needs per-frame resources (dynamic buffers, descriptor sets), derive a class from `spock::FrameState` to hold them and assign `m_createFrameFunc` in the renderer's constructor. The pool creates one instance per frame in flight and hands the matching one to `prepare()` and `render()`. The frames are destroyed before the renderer, so they can hold descriptor sets from the renderer's descriptor pool.
 3. Create a class derived from `spock::App` that overrides `createRenderer(vk::Format colorFormat, uint32_t framesInFlight)` (to construct your renderer from `m_foundry` and those two values) and `update()` (called once per frame before rendering). In `update()`, `renderer<YourRenderer>()` returns your renderer. Override `createFoundry()` if you need additional queues, device extensions or features.
 4. Give it a `main()` that calls `spock::runApp<YourApp>(...)` with your app's constructor arguments — it constructs the app, runs it, and reports any exception that escapes.

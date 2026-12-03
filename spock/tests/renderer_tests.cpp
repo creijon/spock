@@ -3,9 +3,9 @@
 
 #include "gpu_fixture.hpp"
 
-#include "spock/controller.hpp"
 #include "spock/creators.hpp"
 #include "spock/debug_lines.hpp"
+#include "spock/governor.hpp"
 #include "spock/presenter.hpp"
 #include "spock/renderer.hpp"
 
@@ -28,7 +28,7 @@ namespace
 {
     // The simplest possible Renderer subclass: it records no draw commands of
     // its own, relying entirely on the base class's begin/end render pass and
-    // presentation machinery. Good enough to prove the Controller/Renderer/
+    // presentation machinery. Good enough to prove the Governor/Renderer/
     // Presenter/creators/wrappers pipeline actually works end to end.
     class NoOpRenderer : public spock::Renderer
     {
@@ -53,15 +53,15 @@ namespace
         }
     };
 
-    // A Controller whose factory makes a RendererT from the foundry, color format, frame count and any further arguments.
+    // A Governor whose factory makes a RendererT from the foundry, color format, frame count and any further arguments.
     template <typename RendererT = NoOpRenderer, typename... Args>
-    std::unique_ptr<spock::Controller> createController(
+    std::unique_ptr<spock::Governor> createGovernor(
         GpuFixture const &fixture,
         vk::SurfaceKHR surface,
         vk::Extent2D extent,
         Args... args)
     {
-        return std::make_unique<spock::Controller>(
+        return std::make_unique<spock::Governor>(
             fixture.foundry,
             surface,
             extent,
@@ -71,13 +71,13 @@ namespace
     }
 
     template <typename RendererT = NoOpRenderer>
-    RendererT &rendererOf(spock::Controller &controller)
+    RendererT &rendererOf(spock::Governor &governor)
     {
-        return static_cast<RendererT &>(controller.renderer());
+        return static_cast<RendererT &>(governor.renderer());
     }
 } // namespace
 
-TEST_CASE("Controller renders and presents frames against a headless surface", "[gpu]")
+TEST_CASE("Governor renders and presents frames against a headless surface", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture)
@@ -85,17 +85,17 @@ TEST_CASE("Controller renders and presents frames against a headless surface", "
         SKIP("No usable Vulkan device available in this environment");
     }
 
-    auto controller = createController(*fixture, *fixture->surface, vk::Extent2D(64, 64));
+    auto governor = createGovernor(*fixture, *fixture->surface, vk::Extent2D(64, 64));
 
     for (int frame = 0; frame < 12; frame++)
     {
-        vk::Result result = controller->renderFrame(std::chrono::microseconds(frame * 16666));
+        vk::Result result = governor->renderFrame(std::chrono::microseconds(frame * 16666));
         CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
     }
-    CHECK(rendererOf(*controller).frames.size() == 3);
+    CHECK(rendererOf(*governor).frames.size() == 3);
 }
 
-TEST_CASE("Controller::resizeWindow replaces the Presenter at a new extent", "[gpu]")
+TEST_CASE("Governor::resizeWindow replaces the Presenter at a new extent", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture)
@@ -107,21 +107,21 @@ TEST_CASE("Controller::resizeWindow replaces the Presenter at a new extent", "[g
     SECTION("with depth") { useDepthBuffer = true; }
     SECTION("without depth") { useDepthBuffer = false; }
 
-    auto controller = createController(*fixture, *fixture->surface, vk::Extent2D(64, 64), useDepthBuffer);
+    auto governor = createGovernor(*fixture, *fixture->surface, vk::Extent2D(64, 64), useDepthBuffer);
 
-    CHECK_NOTHROW(controller->renderFrame(std::chrono::microseconds(0)));
+    CHECK_NOTHROW(governor->renderFrame(std::chrono::microseconds(0)));
 
     // Resize itself waits for submitted commands before retiring their attachments.
-    CHECK_NOTHROW(controller->resizeWindow(vk::Extent2D(128, 96)));
+    CHECK_NOTHROW(governor->resizeWindow(vk::Extent2D(128, 96)));
 
     for (int frame = 0; frame < 6; ++frame)
     {
-        vk::Result result = controller->renderFrame(std::chrono::microseconds(frame * 16666));
+        vk::Result result = governor->renderFrame(std::chrono::microseconds(frame * 16666));
         CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
     }
 }
 
-TEST_CASE("Controller moves its swapchain to a new surface", "[gpu]")
+TEST_CASE("Governor moves its swapchain to a new surface", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture)
@@ -129,51 +129,51 @@ TEST_CASE("Controller moves its swapchain to a new surface", "[gpu]")
         SKIP("No usable Vulkan device available in this environment");
     }
 
-    // Both surfaces are declared before the controller, so they outlive any swapchain it builds for them.
+    // Both surfaces are declared before the governor, so they outlive any swapchain it builds for them.
     vk::raii::SurfaceKHR firstSurface = createHeadlessSurface(fixture->instance);
     vk::raii::SurfaceKHR secondSurface = createHeadlessSurface(fixture->instance);
 
-    auto controller = createController(*fixture, *firstSurface, vk::Extent2D(64, 64));
-    REQUIRE(controller->presenter() != nullptr);
-    CHECK_NOTHROW(controller->renderFrame(std::chrono::microseconds(0)));
+    auto governor = createGovernor(*fixture, *firstSurface, vk::Extent2D(64, 64));
+    REQUIRE(governor->presenter() != nullptr);
+    CHECK_NOTHROW(governor->renderFrame(std::chrono::microseconds(0)));
 
     SECTION("after releasing the old one, as an Android app does when its window goes away")
     {
-        controller->releaseSurface();
-        CHECK(controller->presenter() == nullptr);
+        governor->releaseSurface();
+        CHECK(governor->presenter() == nullptr);
         // Pipelines may still need building while there is no surface.
-        CHECK(*controller->renderer().renderPass() != VK_NULL_HANDLE);
+        CHECK(*governor->renderer().renderPass() != VK_NULL_HANDLE);
 
-        // The controller no longer refers to the surface, so it can go.
+        // The governor no longer refers to the surface, so it can go.
         firstSurface.clear();
 
-        CHECK(controller->renderFrame(std::chrono::microseconds(16666)) == vk::Result::eErrorSurfaceLostKHR);
-        CHECK_THROWS_AS(controller->resizeWindow(vk::Extent2D(64, 64)), std::logic_error);
+        CHECK(governor->renderFrame(std::chrono::microseconds(16666)) == vk::Result::eErrorSurfaceLostKHR);
+        CHECK_THROWS_AS(governor->resizeWindow(vk::Extent2D(64, 64)), std::logic_error);
         // Releasing twice is harmless.
-        CHECK_NOTHROW(controller->releaseSurface());
+        CHECK_NOTHROW(governor->releaseSurface());
 
-        controller->setSurface(*secondSurface, vk::Extent2D(96, 48));
+        governor->setSurface(*secondSurface, vk::Extent2D(96, 48));
     }
     SECTION("directly, without releasing the old one first")
     {
-        controller->setSurface(*secondSurface, vk::Extent2D(96, 48));
+        governor->setSurface(*secondSurface, vk::Extent2D(96, 48));
         firstSurface.clear();
     }
 
-    REQUIRE(controller->presenter() != nullptr);
+    REQUIRE(governor->presenter() != nullptr);
     for (int frame = 0; frame < 6; ++frame)
     {
-        vk::Result result = controller->renderFrame(std::chrono::microseconds(frame * 16666));
+        vk::Result result = governor->renderFrame(std::chrono::microseconds(frame * 16666));
         CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
     }
 
     // A resize on the new surface hands its swapchain over as usual.
-    CHECK_NOTHROW(controller->resizeWindow(vk::Extent2D(128, 96)));
-    vk::Result result = controller->renderFrame(std::chrono::microseconds(6 * 16666));
+    CHECK_NOTHROW(governor->resizeWindow(vk::Extent2D(128, 96)));
+    vk::Result result = governor->renderFrame(std::chrono::microseconds(6 * 16666));
     CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
 }
 
-TEST_CASE("Controller keeps the renderer's render pass through a resize and a new surface", "[gpu]")
+TEST_CASE("Governor keeps the renderer's render pass through a resize and a new surface", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture)
@@ -183,20 +183,20 @@ TEST_CASE("Controller keeps the renderer's render pass through a resize and a ne
 
     vk::raii::SurfaceKHR secondSurface = createHeadlessSurface(fixture->instance);
 
-    auto controller = createController(*fixture, *fixture->surface, vk::Extent2D(64, 64));
-    vk::RenderPass const renderPass = *controller->renderer().renderPass();
+    auto governor = createGovernor(*fixture, *fixture->surface, vk::Extent2D(64, 64));
+    vk::RenderPass const renderPass = *governor->renderer().renderPass();
 
-    controller->resizeWindow(vk::Extent2D(128, 96));
-    CHECK(*controller->renderer().renderPass() == renderPass);
+    governor->resizeWindow(vk::Extent2D(128, 96));
+    CHECK(*governor->renderer().renderPass() == renderPass);
 
-    controller->setSurface(*secondSurface, vk::Extent2D(96, 48));
-    CHECK(*controller->renderer().renderPass() == renderPass);
+    governor->setSurface(*secondSurface, vk::Extent2D(96, 48));
+    CHECK(*governor->renderer().renderPass() == renderPass);
 
-    vk::Result result = controller->renderFrame(std::chrono::microseconds(0));
+    vk::Result result = governor->renderFrame(std::chrono::microseconds(0));
     CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
 }
 
-TEST_CASE("Controller rejects a null surface and a factory that makes no renderer", "[gpu]")
+TEST_CASE("Governor rejects a null surface and a factory that makes no renderer", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture)
@@ -204,20 +204,20 @@ TEST_CASE("Controller rejects a null surface and a factory that makes no rendere
         SKIP("No usable Vulkan device available in this environment");
     }
 
-    CHECK_THROWS_AS(createController(*fixture, vk::SurfaceKHR{}, vk::Extent2D(32, 32)), std::invalid_argument);
+    CHECK_THROWS_AS(createGovernor(*fixture, vk::SurfaceKHR{}, vk::Extent2D(32, 32)), std::invalid_argument);
     CHECK_THROWS_AS(
-        spock::Controller(
+        spock::Governor(
             fixture->foundry,
             *fixture->surface,
             vk::Extent2D(32, 32),
             [](vk::Format, uint32_t) { return std::unique_ptr<spock::Renderer>(); }),
         std::invalid_argument);
 
-    // A rejected setSurface leaves the controller on the surface it had.
-    auto controller = createController(*fixture, *fixture->surface, vk::Extent2D(32, 32));
-    CHECK_THROWS_AS(controller->setSurface(vk::SurfaceKHR{}, vk::Extent2D(32, 32)), std::invalid_argument);
-    CHECK(controller->presenter() != nullptr);
-    vk::Result result = controller->renderFrame(std::chrono::microseconds(0));
+    // A rejected setSurface leaves the governor on the surface it had.
+    auto governor = createGovernor(*fixture, *fixture->surface, vk::Extent2D(32, 32));
+    CHECK_THROWS_AS(governor->setSurface(vk::SurfaceKHR{}, vk::Extent2D(32, 32)), std::invalid_argument);
+    CHECK(governor->presenter() != nullptr);
+    vk::Result result = governor->renderFrame(std::chrono::microseconds(0));
     CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
 }
 
@@ -232,7 +232,7 @@ TEST_CASE("Renderer rejects an undefined color format", "[gpu]")
     CHECK_THROWS_AS(NoOpRenderer(fixture->foundry, vk::Format::eUndefined, 3), std::invalid_argument);
 }
 
-TEST_CASE("Controller can run without a depth buffer", "[gpu]")
+TEST_CASE("Governor can run without a depth buffer", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture)
@@ -240,10 +240,10 @@ TEST_CASE("Controller can run without a depth buffer", "[gpu]")
         SKIP("No usable Vulkan device available in this environment");
     }
 
-    auto controller = createController(*fixture, *fixture->surface, vk::Extent2D(32, 32), /*useDepthBuffer=*/false);
-    CHECK(controller->renderer().depthFormat() == vk::Format::eUndefined);
+    auto governor = createGovernor(*fixture, *fixture->surface, vk::Extent2D(32, 32), /*useDepthBuffer=*/false);
+    CHECK(governor->renderer().depthFormat() == vk::Format::eUndefined);
 
-    vk::Result result = controller->renderFrame(std::chrono::microseconds(0));
+    vk::Result result = governor->renderFrame(std::chrono::microseconds(0));
     CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
 }
 
@@ -279,13 +279,13 @@ TEST_CASE("Renderer calls prepare and render in order for each frame", "[gpu]")
     auto fixture = createGpuFixture();
     if (!fixture) SKIP("No usable headless Vulkan device");
 
-    auto controller = createController<HookRenderer>(*fixture, *fixture->surface, vk::Extent2D(32, 32));
-    HookRenderer &renderer = rendererOf<HookRenderer>(*controller);
+    auto governor = createGovernor<HookRenderer>(*fixture, *fixture->surface, vk::Extent2D(32, 32));
+    HookRenderer &renderer = rendererOf<HookRenderer>(*governor);
 
     int const frameCount = 4;
     for (int frame = 0; frame < frameCount; ++frame)
     {
-        vk::Result result = controller->renderFrame(std::chrono::microseconds(frame * 16666));
+        vk::Result result = governor->renderFrame(std::chrono::microseconds(frame * 16666));
         CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
     }
 
@@ -326,22 +326,22 @@ namespace
     };
 } // namespace
 
-TEST_CASE("Controller submits a frame with its extra wait and signal semaphores", "[gpu]")
+TEST_CASE("Governor submits a frame with its extra wait and signal semaphores", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture) SKIP("No usable headless Vulkan device");
 
-    // Declared before the controller, whose destructor waits for the submission that uses them.
+    // Declared before the governor, whose destructor waits for the submission that uses them.
     vk::raii::Semaphore gate = createTimeline(fixture->foundry->device());
     vk::raii::Semaphore done = createTimeline(fixture->foundry->device());
 
-    auto controller = createController<SyncRenderer>(*fixture, *fixture->surface, vk::Extent2D(32, 32));
-    SyncRenderer &renderer = rendererOf<SyncRenderer>(*controller);
+    auto governor = createGovernor<SyncRenderer>(*fixture, *fixture->surface, vk::Extent2D(32, 32));
+    SyncRenderer &renderer = rendererOf<SyncRenderer>(*governor);
     renderer.waits.push_back({*gate, 1, vk::PipelineStageFlagBits::eAllCommands});
     renderer.signals.push_back({*done, 1});
 
     // Some drivers block in present until the frame's work has finished, so it's rendered on another thread.
-    auto rendering = std::async(std::launch::async, [&] { return controller->renderFrame(std::chrono::microseconds(0)); });
+    auto rendering = std::async(std::launch::async, [&] { return governor->renderFrame(std::chrono::microseconds(0)); });
 
     // However long the submission has had, it waits on the gate, so it can't have signalled.
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -361,20 +361,20 @@ TEST_CASE("Controller submits a frame with its extra wait and signal semaphores"
     // The frame's extra semaphores were used once and cleared, so the next frames don't wait on the gate again.
     for (int frame = 1; frame < 4; ++frame)
     {
-        result = controller->renderFrame(std::chrono::microseconds(frame * 16666));
+        result = governor->renderFrame(std::chrono::microseconds(frame * 16666));
         CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
     }
-    controller->waitIdle();
+    governor->waitIdle();
     CHECK(done.getCounterValue() == 1);
 }
 
-TEST_CASE("Controller builds its swapchain from the options it was given", "[gpu]")
+TEST_CASE("Governor builds its swapchain from the options it was given", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture) SKIP("No usable headless Vulkan device");
 
     auto createWith = [&](spock::SwapchainOptions const &swapchainOptions) {
-        return std::make_unique<spock::Controller>(
+        return std::make_unique<spock::Governor>(
             fixture->foundry,
             *fixture->surface,
             vk::Extent2D(32, 32),
@@ -392,13 +392,13 @@ TEST_CASE("Controller builds its swapchain from the options it was given", "[gpu
             INFO("present mode " << vk::to_string(mode));
             spock::SwapchainOptions options;
             options.presentModes = {mode};
-            auto controller = createWith(options);
-            REQUIRE(controller->presenter() != nullptr);
-            CHECK(controller->presenter()->presentMode() == mode);
+            auto governor = createWith(options);
+            REQUIRE(governor->presenter() != nullptr);
+            CHECK(governor->presenter()->presentMode() == mode);
 
             // A resize builds a new swapchain, which must keep to the options.
-            controller->resizeWindow(vk::Extent2D(48, 48));
-            CHECK(controller->presenter()->presentMode() == mode);
+            governor->resizeWindow(vk::Extent2D(48, 48));
+            CHECK(governor->presenter()->presentMode() == mode);
         }
     }
     SECTION("composite alpha")
@@ -408,12 +408,12 @@ TEST_CASE("Controller builds its swapchain from the options it was given", "[gpu
             INFO("composite alpha " << vk::to_string(mode));
             spock::SwapchainOptions options;
             options.compositeAlpha = {mode};
-            auto controller = createWith(options);
-            REQUIRE(controller->presenter() != nullptr);
-            CHECK(controller->presenter()->compositeAlpha() == mode);
+            auto governor = createWith(options);
+            REQUIRE(governor->presenter() != nullptr);
+            CHECK(governor->presenter()->compositeAlpha() == mode);
 
-            controller->resizeWindow(vk::Extent2D(48, 48));
-            CHECK(controller->presenter()->compositeAlpha() == mode);
+            governor->resizeWindow(vk::Extent2D(48, 48));
+            CHECK(governor->presenter()->compositeAlpha() == mode);
         }
     }
 }
@@ -492,43 +492,43 @@ TEST_CASE("DebugLines retains separate geometry in each acquired frame", "[gpu]"
 {
     auto fixture = createGpuFixture();
     if (!fixture) SKIP("No usable headless Vulkan device");
-    auto controller = createController<LinesRenderer>(*fixture, *fixture->surface, {64, 64});
-    LinesRenderer &renderer = rendererOf<LinesRenderer>(*controller);
+    auto governor = createGovernor<LinesRenderer>(*fixture, *fixture->surface, {64, 64});
+    LinesRenderer &renderer = rendererOf<LinesRenderer>(*governor);
     renderer.lines.addLine({0, 0, 0}, {1, 0, 0}, {1, 0, 0, 1});
-    controller->renderFrame(std::chrono::microseconds(0));
+    governor->renderFrame(std::chrono::microseconds(0));
     auto *firstFrame = renderer.lastFrame;
     std::array<spock::DebugLines::Vertex, 2> firstVertices;
     std::memcpy(firstVertices.data(), firstFrame->lines.map(), sizeof(firstVertices));
     renderer.lines.clear();
     renderer.lines.addLine({0, 0, 0}, {0, 1, 0}, {0, 1, 0, 1});
-    controller->renderFrame(std::chrono::microseconds(1 * 16666));
+    governor->renderFrame(std::chrono::microseconds(1 * 16666));
     REQUIRE(renderer.lastFrame != firstFrame);
     CHECK(*renderer.lastFrame->lines.buffer() != *firstFrame->lines.buffer());
     CHECK(std::memcmp(firstVertices.data(), firstFrame->lines.map(), sizeof(firstVertices)) == 0);
     // No new geometry is added: the third frame must still receive the same current lines.
     auto *secondFrame = renderer.lastFrame;
-    controller->renderFrame(std::chrono::microseconds(2 * 16666));
+    governor->renderFrame(std::chrono::microseconds(2 * 16666));
     CHECK(std::memcmp(secondFrame->lines.map(), renderer.lastFrame->lines.map(), sizeof(firstVertices)) == 0);
-    controller->renderFrame(std::chrono::microseconds(3 * 16666));
+    governor->renderFrame(std::chrono::microseconds(3 * 16666));
     CHECK(renderer.lastFrame == firstFrame);
     CHECK(std::memcmp(firstVertices.data(), firstFrame->lines.map(), sizeof(firstVertices)) != 0);
 }
 
-TEST_CASE("Controller recovers a frame whose recording throws", "[gpu]")
+TEST_CASE("Governor recovers a frame whose recording throws", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture) SKIP("No usable headless Vulkan device");
-    auto controller = createController<LinesRenderer>(*fixture, *fixture->surface, {64, 64});
-    LinesRenderer &renderer = rendererOf<LinesRenderer>(*controller);
+    auto governor = createGovernor<LinesRenderer>(*fixture, *fixture->surface, {64, 64});
+    LinesRenderer &renderer = rendererOf<LinesRenderer>(*governor);
     renderer.throwWhileRecording = true;
-    CHECK_THROWS_AS(controller->renderFrame(std::chrono::microseconds(0)), std::runtime_error);
+    CHECK_THROWS_AS(governor->renderFrame(std::chrono::microseconds(0)), std::runtime_error);
     // The abandoned frame's image was acquired but never presented, so a new swapchain gives it back.
-    CHECK_NOTHROW(controller->resizeWindow({64, 64}));
+    CHECK_NOTHROW(governor->resizeWindow({64, 64}));
     renderer.throwWhileRecording = false;
     // The frames survive the resize, so this comes back round to the abandoned one.
     for (int frame = 0; frame < 4; ++frame)
     {
-        vk::Result result = controller->renderFrame(std::chrono::microseconds(frame * 16666));
+        vk::Result result = governor->renderFrame(std::chrono::microseconds(frame * 16666));
         CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
     }
 }
@@ -556,7 +556,7 @@ TEST_CASE("Presenter builds one framebuffer per image, and so does its replaceme
     CHECK_THROWS_AS(presenter.framebuffer(static_cast<uint32_t>(presenter.imageViews().size())), std::out_of_range);
 
     // A surface can only have one live swapchain (MoltenVK reports ErrorNativeWindowInUseKHR
-    // otherwise), so hand the existing one over exactly as Controller::resizeWindow does.
+    // otherwise), so hand the existing one over exactly as Governor::resizeWindow does.
     spock::Presenter replacement(
         fixture->foundry, *fixture->surface, {96, 48}, renderPass, depthFormat, vk::ImageUsageFlagBits::eColorAttachment, 3,
         &presenter);
