@@ -66,6 +66,23 @@
   .notes h3 { font-size: 1rem; font-weight: 600; margin: 8px 0 0; }
   .notes ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
   .notes ol { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
+  .intro { margin: 0; max-width: 72ch; }
+  .intro code, .compare code { font: 13px var(--mono); }
+  .compare { width: 100%; min-width: 640px; border-collapse: collapse; }
+  .compare th, .compare td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .compare th { font-weight: 600; }
+  .compare tbody th { width: 11em; }
+  .compare tbody tr:last-child > * { border-bottom: 0; }
+  .owners { min-width: 1000px; }
+  .owners thead th { vertical-align: bottom; }
+  .owners th span { display: block; font: 400 12px var(--mono); color: var(--muted); }
+  .owners td { padding: 8px 6px; }
+  .own { display: inline-block; padding: 1px 7px; border: 1.2px solid var(--c); border-radius: 4px; background: color-mix(in srgb, var(--c) 18%, transparent); font: 12px/1.6 var(--mono); }
+  .own.was { --c: var(--line); background: none; color: var(--muted); }
+  .own.early { border-style: dashed; }
+  .key { margin: 0; max-width: 72ch; color: var(--muted); font-size: 14.5px; }
+  a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }
+  a:hover { text-decoration-color: currentColor; }
   footer { color: var(--muted); font-size: 13.5px; max-width: 72ch; }
 
   /* SVG */
@@ -731,7 +748,222 @@
     </div>
   </section>
 
-  <footer>Drawn from <code>app.cpp</code>, <code>governor.cpp</code>, <code>presenter.cpp</code>, <code>frame_state.cpp</code>, <code>renderer.cpp</code> and <code>helpers.cpp</code>, samples s04, s09 and s13, and commit <code>d516f67</code>.</footer>
+  <!-- Origin -->
+  <section>
+    <p class="eyebrow">Origin</p>
+    <h2>Compared with the Vulkan-Hpp sample</h2>
+    <p class="intro">Spock started from humble beginnings: the Vulkan-Hpp RAII sample <code>15_DrawCube</code> .  This sample just draws a single frame with coloured cube and then shuts down. Like the other samples, all its logic is contained in <code>main()</code>  and the host waits on a fence before it presents. Nothing is ever replaced, so the order of the declarations is the whole lifetime design.</p>
+    <p class="intro">As I started to build that out to a usable framework I moved the local state into a god class, initially called <code>Framework</code>.  I added a frame loop and then hit the first major issue; rebuilding the swapchain when the window is resized.  I moved the objects related to the swapchain lifespan out to a <code>Presenter</code> class, which held the swapchain and the imageviews.  Then to close off bugs related to the semaphores and fences moved them in there too.</p>
+    <p class="intro">Slowly, as I developed more sophisticated sample applications, I migrated state out of the <code>Framework</code> based on their lifespan, creating a <code>Foundry</code> class to handle global context and object creation, split of the <code>Renderer</code> to drive the frames and then the <code>FrameState</code> architecture to manage frame-specific state.</p>
+    <div class="card scroll">
+      <table class="compare">
+        <thead>
+          <tr><th scope="col"></th><th scope="col">15_DrawCube</th><th scope="col">Spock</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Frames</th><td>One frame and one command buffer</td><td>A ring of three <code>FrameState</code>s, used in turn</td></tr>
+          <tr><th scope="row">Host wait</th><td>A fence after every submit, so the CPU and GPU take turns</td><td>A slot's timeline, only when that slot comes round again</td></tr>
+          <tr><th scope="row">Present</th><td>No wait semaphore, which is safe only after the fence wait</td><td>Waits on the GPU for a render-finished semaphore, one per swapchain image</td></tr>
+          <tr><th scope="row">Per-frame data</th><td>One uniform buffer, written once</td><td>One copy per slot, in a <code>FrameState</code> subclass</td></tr>
+          <tr><th scope="row">Swapchain-sized objects</th><td>Built once at 500×500, and <code>eSuboptimalKHR</code> is only printed</td><td>Grouped in the Presenter, which a resize replaces</td></tr>
+          <tr><th scope="row">Surface</th><td>Lives for the whole program</td><td>Owned by the Window, and can go away and come back</td></tr>
+          <tr><th scope="row">Destruction</th><td>Reverse order of declaration, then one <code>waitIdle()</code></td><td>Each class waits where its own lifespan ends</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="notes">
+      <h3>What changed and why</h3>
+      <ul>
+        <li><b>Timeline semaphores instead of a fence.</b> A fence makes the host wait for every frame, has to be reset before it's reused, and only the host can wait on it. A slot's timeline value only grows. The host waits only when it reuses the slot, so it can run up to three frames ahead. A skipped frame leaves the value alone, so there's nothing to reset. Another queue can wait on it too, as s13's compute timeline does.</li>
+        <li><b>Present waits on the GPU, not the host.</b> Once the host stops waiting for each frame, present needs a render-finished semaphore. The present engine holds it until the image is acquired again, which added the swapchain-image lifespan (Fig. 2).</li>
+        <li><b>Per-frame data has one copy per slot.</b> One uniform buffer works while only one frame is in use. With three frames in flight, anything written every frame needs a copy per slot, which is what the <code>FrameState</code> subclasses hold (Fig. 5).</li>
+        <li><b>Replaceable groups instead of locals.</b> The sample builds its swapchain, depth buffer and framebuffers once, at a fixed size. Spock collects everything sized to the swapchain in the Presenter, so a resize replaces one object (Fig. 4). The device, scene and surface each live in their own class, so each ends at its own time (Fig. 1).</li>
+        <li><b>What Spock kept.</b> The render pass is still built from the colour and depth formats, and viewport and scissor are still dynamic state, which is why a resize rebuilds no pipelines. Vulkan-Hpp's RAII classes are used throughout.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section>
+    <p class="eyebrow">History</p>
+    <h2>How the design got here</h2>
+    <p class="intro">The first version had one class, <code>Framework</code>, that owned objects from every lifespan, next to a <code>Presenter</code> for the swapchain. Over four months, each lifespan was pulled out into a class of its own: the device into the Foundry, the frames into the FrameStatePool, the surface into the Window, everything sized to the swapchain into the Presenter, and the frame loop into the Governor. The Renderer was left with only the scene.</p>
+    <div class="card scroll">
+      <table class="compare owners">
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">10 Aug<span>start</span></th>
+            <th scope="col">9 Sep<span>split</span></th>
+            <th scope="col">29 Sep<span>device</span></th>
+            <th scope="col">17 Oct<span>frames</span></th>
+            <th scope="col">19 Nov<span>surface</span></th>
+            <th scope="col">2 Dec<span>T001</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="ls-device">
+            <th scope="row">Device<span>device · command pool</span></th>
+            <td><span class="own was">Framework</span></td>
+            <td><span class="own was">Renderer</span></td>
+            <td><span class="own">Foundry</span></td>
+            <td><span class="own">Foundry</span></td>
+            <td><span class="own">Foundry</span></td>
+            <td><span class="own">Foundry</span></td>
+          </tr>
+          <tr class="ls-surface">
+            <th scope="row">Surface<span>VkSurfaceKHR</span></th>
+            <td><span class="own was">Framework</span></td>
+            <td><span class="own was">Renderer</span></td>
+            <td><span class="own was">Foundry</span></td>
+            <td><span class="own was">Foundry</span></td>
+            <td><span class="own">Window</span></td>
+            <td><span class="own">Window</span></td>
+          </tr>
+          <tr class="ls-swapchain">
+            <th scope="row">Swapchain<span>swapchain · image views</span></th>
+            <td><span class="own">Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+          </tr>
+          <tr class="ls-swapchain">
+            <th scope="row">Swapchain-sized<span>depth buffer · framebuffers</span></th>
+            <td><span class="own was">Framework</span></td>
+            <td><span class="own was">Renderer</span></td>
+            <td><span class="own was">Renderer</span></td>
+            <td><span class="own was">Renderer + Presenter</span></td>
+            <td><span class="own was">Renderer + Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+          </tr>
+          <tr class="ls-image">
+            <th scope="row">Swapchain image<span>render-finished semaphores</span></th>
+            <td><span class="own was early">Framework, per frame</span></td>
+            <td><span class="own">Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+            <td><span class="own">Presenter</span></td>
+          </tr>
+          <tr class="ls-frame">
+            <th scope="row">Frames in flight<span>command buffers · frame sync</span></th>
+            <td><span class="own was">Framework</span></td>
+            <td><span class="own was">Renderer + Presenter</span></td>
+            <td><span class="own was">Renderer + Presenter</span></td>
+            <td><span class="own">FrameStatePool</span></td>
+            <td><span class="own">FrameStatePool</span></td>
+            <td><span class="own">FrameStatePool</span></td>
+          </tr>
+          <tr class="ls-scene">
+            <th scope="row">Scene<span>render pass · pipelines</span></th>
+            <td><span class="own was">Framework</span></td>
+            <td><span class="own">Renderer</span></td>
+            <td><span class="own">Renderer</span></td>
+            <td><span class="own">Renderer</span></td>
+            <td><span class="own">Renderer</span></td>
+            <td><span class="own">Renderer</span></td>
+          </tr>
+          <tr class="ls-frame">
+            <th scope="row">Frame loop<span>renderFrame() · submit()</span></th>
+            <td><span class="own was">Framework</span></td>
+            <td><span class="own was">Renderer + Presenter</span></td>
+            <td><span class="own was">Renderer + Presenter</span></td>
+            <td><span class="own was">Renderer + Presenter</span></td>
+            <td><span class="own was">Renderer + Presenter</span></td>
+            <td><span class="own">Governor</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="key">Coloured: the class that owns that lifespan today. Grey: a class that held it before it had a home of its own. Until 1 Sep the render-finished semaphores were indexed by frame, before the swapchain image was its own lifespan.</p>
+    <div class="notes">
+      <h3>10 Aug: the start</h3>
+      <ul>
+        <li><b><code>cb22717</code>.</b> <code>Framework</code>, the base class for the samples, owned the instance, device, command pool and graphics queue, the GLFW window and surface, the render pass, depth buffer and framebuffers, and a command buffer, semaphore pair and fence for each of three frames in flight. It already ran a loop with frames in flight, synchronised with fences.</li>
+        <li><b>The Presenter</b> held the swapchain, image views and present queue. It was initialised in two steps, and <code>rebuildSwapchain()</code> re-initialised it in place, rebuilding the depth buffer, render pass and framebuffers with it.</li>
+      </ul>
+      <h3>15 Aug – 9 Sep: the split</h3>
+      <ul>
+        <li><b><code>d68fce0</code> (15 Aug).</b> The per-frame semaphores and fences, the queues and the submit moved into the Presenter.</li>
+        <li><b><code>0785c4c</code> (25 Aug).</b> <code>Framework</code> split into <code>App</code> (instance, window, loop) and <code>Renderer</code> (device, command pool, surface, render pass, framebuffers, depth buffer, command buffers and the Presenter).</li>
+        <li><b><code>1335b77</code>, <code>7153355</code> (25–27 Aug).</b> A <code>Window</code> class, then all of GLFW behind it.</li>
+        <li><b><code>d516f67</code> (1 Sep).</b> Render-finished semaphores indexed by swapchain image instead of by frame: the first sign that the swapchain image is its own lifespan.</li>
+        <li><b><code>3d975c4</code> (9 Sep).</b> The splat sample triple-buffered its sort and uniform buffers itself, because the library had no place yet for per-frame data.</li>
+      </ul>
+      <h3>11–29 Sep: the device</h3>
+      <ul>
+        <li><b>Separate classes were tried and merged back:</b> <code>RenderPass</code>, with the framebuffers and depth buffer (<code>ac17e6a</code>), <code>Queues</code> (<code>d689a6e</code>) and <code>CommandRecorder</code> (<code>faa33eb</code>).</li>
+        <li><b><code>60896bd</code> (26 Sep).</b> The <code>Foundry</code> was created for the device, command pool and surface, with a warning in its header against it becoming a god class.</li>
+        <li><b>27–29 Sep.</b> The queues moved into the Foundry and out of the Presenter (<code>0404277</code>, <code>3adbfac</code>), the CommandRecorder merged into it (<code>b23be5c</code>), and swapchain creation moved into it (<code>a48c7f1</code>). The RenderPass went back into the Renderer (<code>9d9644b</code>).</li>
+        <li><b><code>ef0b936</code> (29 Sep).</b> The swapchain is handed over through <code>oldSwapchain</code>.</li>
+      </ul>
+      <h3>7–17 Oct: the frames</h3>
+      <ul>
+        <li><b><code>4f660a6</code> (7 Oct).</b> <code>FrameStatePool</code>. Each <code>FrameState</code> held a command buffer, an acquire semaphore, a fence and the image index, and subclasses could add their own per-frame resources. The framebuffers moved into the Presenter the same day (<code>605a80f</code>).</li>
+        <li><b><code>1e71273</code> (8 Oct).</b> Frames are borrowed through an RAII guard, <code>FrameStateGuard</code>.</li>
+        <li><b><code>7858dcd</code> (9 Oct).</b> <code>FoundryPtr</code>, shared by everything.</li>
+        <li><b><code>6b000a6</code> (9 Oct).</b> The pool became RAII, but it was torn down on every resize, so the frames were still tied to the swapchain.</li>
+        <li><b><code>c367bdf</code>, <code>842a34f</code> (10–13 Oct).</b> <code>DeviceSelector</code> split out of the Foundry, and a no-throw wait added for destructors.</li>
+        <li><b><code>bbf9572</code> (17 Oct).</b> Each frame's fence replaced by a timeline semaphore, with extra wait and signal semaphores for other queues. The Presenter still did the submit.</li>
+      </ul>
+      <h3>19 Nov: the surface</h3>
+      <ul>
+        <li><b><code>7454ccb</code>.</b> The Window took ownership of the surface from the Foundry. The Renderer borrowed it, with <code>releaseSurface()</code> and <code>setSurface()</code>, and <code>FrameState</code> was now built from the Foundry.</li>
+        <li><b><code>5fd93c2</code>.</b> Rotated presentation through <code>preTransform</code>.</li>
+      </ul>
+      <h3>25 Nov – 2 Dec: T001</h3>
+      <ul>
+        <li><b><code>6cbe896</code> (25 Nov).</b> One Presenter per swapchain: its constructor builds the swapchain, image views, depth buffer and framebuffers, and a resize replaces it. The render pass is built once from the formats, in the Renderer, and <code>DepthBufferWrapper</code> gave way to <code>ImageWrapper</code>. The frames were still reset on every resize.</li>
+        <li><b><code>c6c65c3</code> (26 Nov).</b> The <code>Controller</code> took the Presenter, the frame pool, the surface handling and the frame loop out of the Renderer. A resize waits for the GPU and replaces only the Presenter, so the frames survive it.</li>
+        <li><b><code>0a73c2e</code> (26 Nov).</b> The submit moved from the Presenter to the Controller, which takes <code>acquireWait()</code> and <code>renderSignal()</code> from the Presenter.</li>
+        <li><b><code>910eb02</code> (30 Nov).</b> Android support, with the window's lifecycle driving <code>releaseSurface()</code> and <code>setSurface()</code>.</li>
+        <li><b><code>31b3364</code> (2 Dec).</b> <code>Controller</code> renamed <code>Governor</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Further reading -->
+  <section>
+    <p class="eyebrow">References</p>
+    <h2>Further reading</h2>
+    <p class="intro">Most writing on Vulkan treats lifetime as a question of when it's safe to free an object, not of which class should own it. These sources cover the pieces of this page, or show the same pattern outside Vulkan.</p>
+    <div class="notes">
+      <h3>Lifetime as a design principle</h3>
+      <ul>
+        <li><b><a href="https://www.sebastianaaltonen.com/blog/no-graphics-api/">No Graphics API</a></b>, Sebastian Aaltonen, 2025. A sketch of a much smaller API that keeps <code>gpuMalloc</code>, <code>gpuFree</code> and timeline counters. With fewer API objects, deciding when the GPU has finished with memory falls entirely to the application. It doesn't cover the swapchain or presentation.</li>
+        <li><b><a href="https://www.dgtlgrove.com/p/untangling-lifetimes-the-arena-allocator">Untangling Lifetimes: The Arena Allocator</a></b>, Ryan Fleury, 2022. Group allocations by shared lifetime and free each group at once: the argument of this page, for CPU memory that nothing else is still using.</li>
+        <li><b><a href="https://www.cs.princeton.edu/research/techreps/719">Fast Allocation and Deallocation of Memory Based on Object Lifetimes</a></b>, David Hanson, 1988 report, published 1990. The origin of the arena.</li>
+      </ul>
+      <h3>Frames in flight</h3>
+      <ul>
+        <li><b><a href="https://themaister.net/blog/2019/04/17/a-tour-of-granites-vulkan-backend-part-2/">A tour of Granite's Vulkan backend, part 2</a></b>, Hans-Kristian Arntzen, 2019. Granite keeps two frame contexts, or three on Android, each holding the resources of one frame of work, and defers deletion until that frame is done. Granite ties destruction to frame completion. Spock ties it to an owner, placed so that its destruction falls where the host already waits.</li>
+        <li><b>Khronos Vulkan Tutorial: <a href="https://docs.vulkan.org/tutorial/latest/Synchronization/Frame_in_Flight/01_introduction.html">Frame-in-Flight Architecture</a> and <a href="https://docs.vulkan.org/tutorial/latest/Synchronization/Frame_in_Flight/03_resource_lifetimes.html">Resource Lifetimes</a>.</b> One frame timeline, with each transient resource tagged by the timeline value at which it was last used and deleted once the GPU passes it. Spock gives each slot its own timeline instead (Fig.&nbsp;5).</li>
+        <li><b><a href="https://vulkan.org/user/pages/09.events/vulkanised-2026/1115-Lucas-Silva-Devsh-TimelineSemaphores.pptx.pdf">Solving All Synchronisation Problems with Timeline Semaphores</a></b>, Lucas Silva, Vulkanised 2026. Connects timelines to resource lifetime through deletion queues keyed on timeline values. One slide says to skip that part "if you know the EXACT lifetime of ALL of your gpu objects", which is what Spock's ownership aims for.</li>
+        <li><b><a href="https://vulkan.org/user/pages/09.events/vulkanised-2026/0930-Charles-Giessen-LunarG.pptx.pdf">Frames in Flight Demystified</a></b>, Charles Giessen, Vulkanised 2026. An introduction that separates frames in flight from the swapchain image count, as Fig.&nbsp;2 does.</li>
+        <li><b><a href="https://vkguide.dev/docs/new_chapter_2/vulkan_new_rendering/">vkguide: Improving the render loop</a>.</b> A deletion queue in each frame's data, the usual alternative to matching ownership to lifespan.</li>
+        <li><b><a href="https://www.gdcvault.com/play/1024612">FrameGraph: Extensible Rendering Architecture in Frostbite</a></b>, Yuriy O'Donnell, GDC 2017. Lifetimes within one frame, such as transient resources and memory aliasing: a level below the frame tier.</li>
+      </ul>
+      <h3>The swapchain</h3>
+      <ul>
+        <li><b><a href="https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html">Swapchain Semaphore Reuse</a></b>, Vulkan Guide. One render-finished semaphore per swapchain image, not per frame in flight: the bug that <code>d516f67</code> fixed (Fig.&nbsp;2). Validation has reported it since SDK 1.4.313.</li>
+        <li><b><a href="https://docs.vulkan.org/samples/latest/samples/api/swapchain_recreation/README.html">Swapchain Recreation</a></b>, Vulkan Samples. Without VK_EXT_swapchain_maintenance1 there is "no straightforward way to tell" when a present semaphore can be reused or a retired swapchain destroyed, which is why <code>resizeWindow()</code> waits for the device (Fig.&nbsp;4).</li>
+        <li><b><a href="https://docs.vulkan.org/features/latest/features/proposals/VK_EXT_swapchain_maintenance1.html">VK_EXT_swapchain_maintenance1</a>.</b> Adds a fence to present, which signals when those objects are free. It could replace the device-wide wait in a resize.</li>
+        <li><b><a href="https://vulkan.org/user/pages/09.events/vulkanised-2025/T29-Darius-Bozek-Samsung.pdf">Swapchains Explained</a></b>, Darius Bozek, Vulkanised 2025. Retired swapchains, pre-rotation, when a swapchain may be destroyed, and frame pacing.</li>
+        <li><b><a href="https://developer.android.com/games/optimize/vulkan-prerotation">Handle device orientation with Vulkan pre-rotation</a></b>, Android Developers. Background for <code>preTransform</code> and the swapped width and height on rotation.</li>
+      </ul>
+      <h3>The same pattern in Wayland</h3>
+      <ul>
+        <li><b><a href="https://wayland.app/protocols/wayland#wl_buffer:event:release"><code>wl_buffer.release</code></a>.</b> The compositor holds a client's buffer until it sends <code>release</code>, as the present engine holds a swapchain image until it's acquired again (Fig.&nbsp;2).</li>
+        <li><b><a href="https://wayland.app/protocols/linux-drm-syncobj-v1"><code>linux-drm-syncobj-v1</code></a>.</b> Each commit carries an acquire point and a release point on DRM timeline sync objects, and the client waits for the release point before reusing the buffer: a slot timeline between processes (Fig.&nbsp;5).</li>
+        <li><b><a href="https://wayland.app/protocols/wayland#wl_display:event:delete_id"><code>wl_display.delete_id</code></a>.</b> A client can't reuse a destroyed object's ID until the server acknowledges the deletion: the same rule as a frame slot, with no GPU involved.</li>
+        <li><b><a href="https://www.collabora.com/news-and-blog/blog/2022/06/09/bridging-the-synchronization-gap-on-linux/">Bridging the synchronization gap on Linux</a></b>, Faith Ekstrand, 2022. How Vulkan's explicit synchronisation meets the Linux window system.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>Drawn from <code>app.cpp</code>, <code>governor.cpp</code>, <code>presenter.cpp</code>, <code>frame_state.cpp</code>, <code>renderer.cpp</code> and <code>helpers.cpp</code>, samples s04, s09 and s13, commit <code>d516f67</code>, the Vulkan-Hpp sample <code>15_DrawCube</code>, and the git history.</footer>
 </div>
 
 </body></html>
