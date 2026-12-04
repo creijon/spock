@@ -70,6 +70,7 @@ target_include_directories(s08_spherical_harmonics PRIVATE ${CMAKE_SOURCE_DIR}/d
 add_sample_target(s09_splat_hybrid ${CMAKE_CURRENT_SOURCE_DIR}/src/s09_splat_hybrid.cpp)
 add_sample_target(s12_compute_sort ${CMAKE_CURRENT_SOURCE_DIR}/src/s12_compute_sort.cpp)
 add_sample_target(s13_shaderlab_compute ${CMAKE_CURRENT_SOURCE_DIR}/src/s13_shaderlab_compute.cpp)
+add_sample_target(s14_splat_compute ${CMAKE_CURRENT_SOURCE_DIR}/src/s14_splat_compute.cpp)
 
 # The video players need FFmpeg, so they are only built when the libraries are found.
 find_package(PkgConfig)
@@ -111,6 +112,7 @@ set_target_properties(
     s09_splat_hybrid
     s12_compute_sort
     s13_shaderlab_compute
+    s14_splat_compute
     sample_assets
     PROPERTIES FOLDER "samples")
 

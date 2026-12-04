@@ -83,11 +83,12 @@ static const std::string SHADER_PATH = "shaders/";
 static const std::string VERTEX_SHADER = "splat.vert";
 static const std::string FRAGMENT_SHADER = "splat.frag";
 
-static const std::array<std::string, 4> SPLAT_FILES = {
+static const std::array<std::string, 5> SPLAT_FILES = {
     "amphimallon",
     "pachnoda",
     "tomatoes",
-    "tetrarthria"
+    "tetrarthria",
+	"vegetables"
 };
 
 static const std::string SPLAT_PATH = "splats/";

@@ -1,0 +1,65 @@
+// Copyright (c) 2026 Jon Creighton
+// SPDX-License-Identifier: MIT
+
+// Writes each splat's view-space depth as a sort key, with the splat's index as its value.
+
+#version 460
+
+#extension GL_EXT_shader_16bit_storage : require
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
+
+layout (local_size_x = 256) in;
+
+const uint SH_DEGREE1_COUNT = 3;
+const uint SH_DEGREE2_COUNT = 5;
+const uint SH_DEGREE3_COUNT = 7;
+
+// Must match SplatData in splat.vert.
+struct SplatData
+{
+    float position[3];
+    float16_t rotation[4];
+    float16_t scale[3];
+    float16_t opacity;
+    float16_t sh0[3];
+    float16_t sh1[SH_DEGREE1_COUNT][3];
+    float16_t sh2[SH_DEGREE2_COUNT][3];
+    float16_t sh3[SH_DEGREE3_COUNT][3];
+    float16_t padding;
+};
+
+layout (push_constant, std430) uniform PushConstants
+{
+    mat4 view;
+    uint splatCount;
+} pc;
+
+layout (std430, binding = 0) readonly buffer SplatBuffer
+{
+    SplatData splats[];
+};
+
+layout (std430, binding = 1) writeonly buffer Keys
+{
+    float keys[];
+};
+
+layout (std430, binding = 2) writeonly buffer Values
+{
+    uint values[];
+};
+
+void main()
+{
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= pc.splatCount)
+    {
+        return;
+    }
+
+    vec3 position = vec3(splats[index].position[0], splats[index].position[1], splats[index].position[2]);
+
+    // View-space z is negative in front of the camera, so an ascending sort draws back to front.
+    keys[index] = (pc.view * vec4(position, 1.0)).z;
+    values[index] = index;
+}

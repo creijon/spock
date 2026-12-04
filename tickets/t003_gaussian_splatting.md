@@ -23,6 +23,9 @@ OK, done.  Now combine this with splats:
 
 This requires merging functionality from three samples: s09, s12 and s13
 
+- Changed the compute sample to sort the fp values directly and carry the indirection table along
+- Merge the s09 and s12 samples into a new sample, s14
+
 
 
 ### 4DGS
