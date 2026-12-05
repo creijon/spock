@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-// This sample implements a 3D Gaussian Splatting renderer, extending s12 to sort the splats with a compute shader.
-// So code in it was derived from the tutorial:
+// This sample implements a 3D Gaussian Splatting renderer, extending s09 to sort the splats with a compute shader.
+// Some code in it was derived from:
 // Feldman, Benjamin. (May 2026). “3D Gaussian Splatting in a Weekend”. bfeldman.me.
 // https://bfeldman.me/3dgs-weekend/
+// Uses the Vulkan radix sort compute shaders from the VkRadixSort project:
+// https://github.com/MircoWerner/VkRadixSort
 
 #include "splat_loader.h"
 

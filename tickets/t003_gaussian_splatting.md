@@ -17,15 +17,30 @@ Efficient 3DGS rendering using compute to bin, project and rasterise the gaussia
 
 0. A sample that runs a compute shader to fill the contents of a surface and then displays it with the graphics pipeline.  You could base this on the Quad sample.  This will combine compute and graphics queues.
 
-OK, done.  Now combine this with splats:
+DONE
 
 1. A sample which runs a compute shader to do the depth calculations for all the splats and sorts them.  Use the VkRadixSort implementation from s12.  The sorted indirection table is kept on the GPU and then read by the current vertex shader stage for rendering.
 
-This requires merging functionality from three samples: s09, s12 and s13
+This requires merging functionality from s09 and s12
 
 - Changed the compute sample to sort the fp values directly and carry the indirection table along
 - Merge the s09 and s12 samples into a new sample, s14
 
+DONE
+
+2. Move the common code, such as splat representation and SH constants, out of the two samples and into a header.  This should also be shared by the shaders by creating a common representation of float16.
+
+3. Calculate splat covariance, eigenvectors and SH per-splat.  Currently this is done per-vertex so it does unnecessary work.
+
+4. Improve VkRadixSort.  This will be needed to support culling.
+
+5. Frustum and distance culling.  In the distance calculation step, check whether the splats are within the view frustum.  Only add those to the sorting list.  Also check for screen-space size (from 3) and remove splats that are smaller than a pixel.
+
+6. GPU counters and timers: t027
+
+7. Clean up and make into a full renderer rather than a sample.  It's getting large enough now that it should have multiple classes and files.
+
+8. Compute shader tile renderer.  Move from the standard graphics pass to a compute rasteriser.  An example of passing the output of compute shaders to a texture for final rasterisation is in s13.
 
 
 ### 4DGS
@@ -47,6 +62,7 @@ This requires merging functionality from three samples: s09, s12 and s13
 
 t001
 t020
+t027
 
 
 ### Claude
