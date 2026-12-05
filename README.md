@@ -130,6 +130,7 @@ There are a set of samples which demonstrate functions of Vulkan and the framewo
 | s10_video_player_sw     | Decodes a video file with FFmpeg and writes each YUV frame straight into persistently mapped. Only built when FFmpeg is found via `pkg-config`. |
 | s11_video_player_hw     | Decodes a video on the GPU with Vulkan Video and FFmpeg. Only built with FFmpeg 7.1 or later. |
 | s12_compute_sort        | Sorts a buffer of random floats on the GPU using VkRadixSort compute shaders on the compute queue. |
+| s13_splat_compute       | More efficient 3DGS renderer using compute-shader sorting. |
 
 ## Building
 
