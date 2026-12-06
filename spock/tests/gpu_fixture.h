@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include "spock/creators.hpp"
-#include "spock/foundry.hpp"
-#include "spock/types.hpp"
-#include "spock/wrappers.hpp"
+#include "spock/creators.h"
+#include "spock/foundry.h"
+#include "spock/types.h"
+#include "spock/wrappers.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

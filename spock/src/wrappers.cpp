@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/wrappers.hpp"
+#include "spock/wrappers.h"
 
 #include <fcntl.h>
 

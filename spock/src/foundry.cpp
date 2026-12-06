@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/foundry.hpp"
+#include "spock/foundry.h"
 
-#include "spock/device_selector.hpp"
+#include "spock/device_selector.h"
 
 #if defined(__APPLE__)
 #include <vulkan/vulkan_beta.h>

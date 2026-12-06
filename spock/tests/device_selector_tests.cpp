@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "gpu_fixture.hpp"
+#include "gpu_fixture.h"
 
-#include "spock/device_selector.hpp"
-#include "spock/types.hpp"
+#include "spock/device_selector.h"
+#include "spock/types.h"
 
 #include <catch2/catch_test_macros.hpp>
 

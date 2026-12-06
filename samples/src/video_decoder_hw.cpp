@@ -3,7 +3,7 @@
 
 #include "video_decoder_hw.h"
 
-#include "spock/foundry.hpp"
+#include "spock/foundry.h"
 
 #include <iostream>
 #include <set>

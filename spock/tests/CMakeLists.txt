@@ -6,7 +6,7 @@ add_executable(spock_tests
     creators_tests.cpp
     device_selector_tests.cpp
     frame_state_tests.cpp
-    gpu_fixture.hpp
+    gpu_fixture.h
     gpu_tests.cpp
     helpers_extended_tests.cpp
     helpers_tests.cpp

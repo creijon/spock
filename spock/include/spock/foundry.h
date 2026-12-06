@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "helpers.hpp"
-#include "types.hpp"
+#include "helpers.h"
+#include "types.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

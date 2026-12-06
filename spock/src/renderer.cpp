@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/renderer.hpp"
+#include "spock/renderer.h"
 
-#include "spock/creators.hpp"
+#include "spock/creators.h"
 
 #include <stdexcept>
 

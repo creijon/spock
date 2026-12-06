@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "foundry.hpp"
-#include "helpers.hpp"
-#include "types.hpp"
+#include "foundry.h"
+#include "helpers.h"
+#include "types.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

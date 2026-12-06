@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/presenter.hpp"
+#include "spock/presenter.h"
 
-#include "spock/creators.hpp"
-#include "spock/foundry.hpp"
-#include "spock/frame_state.hpp"
+#include "spock/creators.h"
+#include "spock/foundry.h"
+#include "spock/frame_state.h"
 
 #include <chrono>
 #include <limits>

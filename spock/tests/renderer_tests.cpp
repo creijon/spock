@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "gpu_fixture.hpp"
+#include "gpu_fixture.h"
 
-#include "spock/creators.hpp"
-#include "spock/debug_lines.hpp"
-#include "spock/governor.hpp"
-#include "spock/presenter.hpp"
-#include "spock/renderer.hpp"
+#include "spock/creators.h"
+#include "spock/debug_lines.h"
+#include "spock/governor.h"
+#include "spock/presenter.h"
+#include "spock/renderer.h"
 
 #include <catch2/catch_test_macros.hpp>
 

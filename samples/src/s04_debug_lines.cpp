@@ -4,11 +4,11 @@
 // This sample demonstrates spock::DebugLines. It draws 32 wireframe cubes orbiting around a sphere
 // along random paths.
 
-#include "spock/app.hpp"
-#include "spock/camera.hpp"
-#include "spock/debug_lines.hpp"
-#include "spock/math.hpp"
-#include "spock/renderer.hpp"
+#include "spock/app.h"
+#include "spock/camera.h"
+#include "spock/debug_lines.h"
+#include "spock/math.h"
+#include "spock/renderer.h"
 
 #include <glm/gtc/constants.hpp>
 #include <vulkan/vulkan_raii.hpp>

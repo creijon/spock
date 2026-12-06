@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include "foundry.hpp"
-#include "frame_state.hpp"
-#include "presenter.hpp"
-#include "renderer.hpp"
+#include "foundry.h"
+#include "frame_state.h"
+#include "presenter.h"
+#include "renderer.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

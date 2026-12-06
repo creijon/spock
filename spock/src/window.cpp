@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/window.hpp"
+#include "spock/window.h"
 
 // Keeps GLFW from including the OpenGL headers.
 #define GLFW_INCLUDE_NONE

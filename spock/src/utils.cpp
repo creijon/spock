@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/utils.hpp"
+#include "spock/utils.h"
 
 #include <cstdint>
 #include <cstdio>

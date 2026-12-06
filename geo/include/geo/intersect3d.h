@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "geo3d.hpp"
+#include "geo3d.h"
 
 namespace geo3d
 {

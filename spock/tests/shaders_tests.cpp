@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "gpu_fixture.hpp"
+#include "gpu_fixture.h"
 
-#include "spock/assets.hpp"
-#include "spock/shaders.hpp"
+#include "spock/assets.h"
+#include "spock/shaders.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>

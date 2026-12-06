@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/loader.hpp"
+#include "spock/loader.h"
 
-#include "spock/assets.hpp"
-#include "spock/helpers.hpp"
-#include "spock/foundry.hpp"
+#include "spock/assets.h"
+#include "spock/helpers.h"
+#include "spock/foundry.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"

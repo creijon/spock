@@ -2,11 +2,11 @@ cmake_minimum_required(VERSION 3.15)
 
 add_library(geo STATIC
     src/intersect2d.cpp
-    include/geo/intersect2d.hpp
+    include/geo/intersect2d.h
     src/intersect3d.cpp
-    include/geo/intersect3d.hpp
-    include/geo/geo2d.hpp
-    include/geo/geo3d.hpp)
+    include/geo/intersect3d.h
+    include/geo/geo2d.h
+    include/geo/geo3d.h)
 
 target_include_directories(geo
     PUBLIC

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/helpers.hpp"
+#include "spock/helpers.h"
 
 #include <catch2/catch_test_macros.hpp>
 

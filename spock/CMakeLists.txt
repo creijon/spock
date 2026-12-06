@@ -26,31 +26,31 @@ set(SOURCE
 )
 
 set(HEADERS
-    include/spock/app.hpp
-    include/spock/assets.hpp
-    include/spock/camera.hpp
-    include/spock/creators.hpp
-    include/spock/debug_lines.hpp
-    include/spock/device_selector.hpp
-    include/spock/foundry.hpp
-    include/spock/frame_state.hpp
-    include/spock/helpers.hpp
-    include/spock/loader.hpp
-    include/spock/math.hpp
-    include/spock/presenter.hpp
-    include/spock/renderer.hpp
-    include/spock/shaders.hpp
-    include/spock/types.hpp
-    include/spock/utils.hpp
-    include/spock/window.hpp
-    include/spock/wrappers.hpp
+    include/spock/app.h
+    include/spock/assets.h
+    include/spock/camera.h
+    include/spock/creators.h
+    include/spock/debug_lines.h
+    include/spock/device_selector.h
+    include/spock/foundry.h
+    include/spock/frame_state.h
+    include/spock/helpers.h
+    include/spock/loader.h
+    include/spock/math.h
+    include/spock/presenter.h
+    include/spock/renderer.h
+    include/spock/shaders.h
+    include/spock/types.h
+    include/spock/utils.h
+    include/spock/window.h
+    include/spock/wrappers.h
 )
 
 if (ANDROID)
     list(APPEND SOURCE src/app_android.cpp src/window_android.cpp)
 else ()
     list(APPEND SOURCE src/file_watcher.cpp src/window.cpp)
-    list(APPEND HEADERS include/spock/file_watcher.hpp)
+    list(APPEND HEADERS include/spock/file_watcher.h)
 endif ()
 
 add_library(${BINARY_NAME} STATIC ${SOURCE} ${HEADERS})

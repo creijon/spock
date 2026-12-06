@@ -7,12 +7,12 @@
 // and to give relative timings.  CPU sort normally runs as multi-threaded, but you can run it in a
 // single-threaded mode (command-line argument "--singlethreaded") to see the difference.
 
-#include "spock/app.hpp"
-#include "spock/creators.hpp"
-#include "spock/renderer.hpp"
-#include "spock/shaders.hpp"
-#include "spock/utils.hpp"
-#include "spock/wrappers.hpp"
+#include "spock/app.h"
+#include "spock/creators.h"
+#include "spock/renderer.h"
+#include "spock/shaders.h"
+#include "spock/utils.h"
+#include "spock/wrappers.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

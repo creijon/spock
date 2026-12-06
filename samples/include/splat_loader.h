@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "spock/assets.hpp"
-#include "spock/math.hpp"
+#include "spock/assets.h"
+#include "spock/math.h"
 
 #include <algorithm>
 #include <array>

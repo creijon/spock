@@ -5,16 +5,16 @@
 // As an example, the default shaders implement a simple ShaderToy-like interface, where the
 // fragment shader can be experimented with in real-time.
 
-#include "spock/app.hpp"
-#include "spock/assets.hpp"
-#include "spock/creators.hpp"
-#include "spock/file_watcher.hpp"
-#include "spock/helpers.hpp"
-#include "spock/math.hpp"
-#include "spock/renderer.hpp"
-#include "spock/shaders.hpp"
-#include "spock/utils.hpp"
-#include "spock/wrappers.hpp"
+#include "spock/app.h"
+#include "spock/assets.h"
+#include "spock/creators.h"
+#include "spock/file_watcher.h"
+#include "spock/helpers.h"
+#include "spock/math.h"
+#include "spock/renderer.h"
+#include "spock/shaders.h"
+#include "spock/utils.h"
+#include "spock/wrappers.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/shaders.hpp"
+#include "spock/shaders.h"
 
-#include "spock/assets.hpp"
+#include "spock/assets.h"
 
 #include "SPIRV/GlslangToSpv.h"
 #include "glslang/Public/ResourceLimits.h"

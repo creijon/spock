@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-#include "spock/math.hpp"
+#include "spock/math.h"
 #include <array>
 #include <cmath>
 #include <cstddef>

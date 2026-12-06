@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/governor.hpp"
+#include "spock/governor.h"
 
-#include "spock/helpers.hpp"
+#include "spock/helpers.h"
 
 #include <stdexcept>
 #include <vector>

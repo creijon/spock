@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "geo2d.hpp"
+#include "geo2d.h"
 
 #include <glm/glm.hpp>
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/file_watcher.hpp"
+#include "spock/file_watcher.h"
 
 #include <utility>
 

@@ -5,18 +5,18 @@
 // The compute work runs on the compute queue. When that is a separate queue family, the image's ownership is
 // transferred to the graphics queue; otherwise it is the graphics queue and no transfer is needed.
 
-#include "spock/app.hpp"
-#include "spock/assets.hpp"
-#include "spock/creators.hpp"
-#include "spock/file_watcher.hpp"
-#include "spock/foundry.hpp"
-#include "spock/frame_state.hpp"
-#include "spock/helpers.hpp"
-#include "spock/math.hpp"
-#include "spock/renderer.hpp"
-#include "spock/shaders.hpp"
-#include "spock/utils.hpp"
-#include "spock/wrappers.hpp"
+#include "spock/app.h"
+#include "spock/assets.h"
+#include "spock/creators.h"
+#include "spock/file_watcher.h"
+#include "spock/foundry.h"
+#include "spock/frame_state.h"
+#include "spock/helpers.h"
+#include "spock/math.h"
+#include "spock/renderer.h"
+#include "spock/shaders.h"
+#include "spock/utils.h"
+#include "spock/wrappers.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

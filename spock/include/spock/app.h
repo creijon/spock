@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "governor.hpp"
-#include "types.hpp"
-#include "window.hpp"
+#include "governor.h"
+#include "types.h"
+#include "window.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/foundry.hpp"
-#include "spock/helpers.hpp"
+#include "spock/foundry.h"
+#include "spock/helpers.h"
 
 #include <catch2/catch_test_macros.hpp>
 

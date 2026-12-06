@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/app.hpp"
+#include "spock/app.h"
 
-#include "spock/creators.hpp"
-#include "spock/foundry.hpp"
-#include "spock/utils.hpp"
+#include "spock/creators.h"
+#include "spock/foundry.h"
+#include "spock/utils.h"
 
 #include <exception>
 #include <string>

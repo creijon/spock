@@ -5,15 +5,15 @@
 // cube is subdivided into a grid and the vertices normalised.
 // A cubemap is projected onto the surface using the normals.
 
-#include "spock/app.hpp"
-#include "spock/camera.hpp"
-#include "spock/creators.hpp"
-#include "spock/helpers.hpp"
-#include "spock/loader.hpp"
-#include "spock/math.hpp"
-#include "spock/renderer.hpp"
-#include "spock/shaders.hpp"
-#include "spock/wrappers.hpp"
+#include "spock/app.h"
+#include "spock/camera.h"
+#include "spock/creators.h"
+#include "spock/helpers.h"
+#include "spock/loader.h"
+#include "spock/math.h"
+#include "spock/renderer.h"
+#include "spock/shaders.h"
+#include "spock/wrappers.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

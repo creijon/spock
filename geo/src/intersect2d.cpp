@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "geo/intersect2d.hpp"
+#include "geo/intersect2d.h"
 
 #include <cmath>
 #include <limits>

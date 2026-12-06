@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/creators.hpp"
+#include "spock/creators.h"
 
 #include <catch2/catch_test_macros.hpp>
 

@@ -4,18 +4,18 @@
 // Project six cubemap faces into Splat-compatible degree-three RGB SH, then
 // reconstruct their colour on the same sphere mesh as s07_textured_sphere.
 
-#include "spock/app.hpp"
-#include "spock/assets.hpp"
-#include "spock/camera.hpp"
-#include "spock/creators.hpp"
-#include "spock/helpers.hpp"
-#include "spherical_harmonics.hpp"
-#include "spherical_harmonics_shaders.hpp"
+#include "spock/app.h"
+#include "spock/assets.h"
+#include "spock/camera.h"
+#include "spock/creators.h"
+#include "spock/helpers.h"
+#include "spherical_harmonics.h"
+#include "spherical_harmonics_shaders.h"
 #include "stb_image.h"
-#include "spock/math.hpp"
-#include "spock/renderer.hpp"
-#include "spock/shaders.hpp"
-#include "spock/wrappers.hpp"
+#include "spock/math.h"
+#include "spock/renderer.h"
+#include "spock/shaders.h"
+#include "spock/wrappers.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

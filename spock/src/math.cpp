@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/math.hpp"
+#include "spock/math.h"
 
 namespace spock
 {

@@ -102,15 +102,15 @@ Each iteration of `App::run()` does the following:
 
 | Header | Contents |
 |---|---|
-| `device_selector.hpp` | `selectDevice`, which picks the physical device and its queue families for a surface given the required queues, preferred device type and device extensions. |
-| `creators.hpp` | Free functions that build Vulkan objects with sensible defaults: `createInstance`, `createRenderPass`, `createGraphicsPipeline`, `createComputePipeline`, `createDescriptorSetLayout`, `createDescriptorPool`, `createFramebuffers`, `createSampler`, `updateDescriptorSets`. |
-| `assets.hpp` | `loadAsset`, which reads a whole asset into memory, and `assetDirectory`, which defaults to an `assets` folder next to the executable. |
-| `shaders.hpp` | `compileShader` (GLSL source to SPIR-V via glslang at runtime) and `loadShader` (from an asset). |
-| `helpers.hpp` | Low-level helpers: `oneTimeSubmit`, `setImageLayout`, `allocateDeviceMemory`, `copyToDevice`, `pushConstants`, surface format and present mode selection. |
-| `math.hpp` | GLM configuration plus `Transform` (quaternion, translation, uniform scale), `f16` and random helpers. |
-| `camera.hpp` | `OrbitCamera` and a `viewProjMatrix` convenience function. |
-| `utils.hpp` | `checked_cast`, logging and `executableDirectory`. |
-| `types.hpp` | Forward declarations and simple types, includes no Spock, Vulkan or GLM headers. |
+| `device_selector.h` | `selectDevice`, which picks the physical device and its queue families for a surface given the required queues, preferred device type and device extensions. |
+| `creators.h` | Free functions that build Vulkan objects with sensible defaults: `createInstance`, `createRenderPass`, `createGraphicsPipeline`, `createComputePipeline`, `createDescriptorSetLayout`, `createDescriptorPool`, `createFramebuffers`, `createSampler`, `updateDescriptorSets`. |
+| `assets.h` | `loadAsset`, which reads a whole asset into memory, and `assetDirectory`, which defaults to an `assets` folder next to the executable. |
+| `shaders.h` | `compileShader` (GLSL source to SPIR-V via glslang at runtime) and `loadShader` (from an asset). |
+| `helpers.h` | Low-level helpers: `oneTimeSubmit`, `setImageLayout`, `allocateDeviceMemory`, `copyToDevice`, `pushConstants`, surface format and present mode selection. |
+| `math.h` | GLM configuration plus `Transform` (quaternion, translation, uniform scale), `f16` and random helpers. |
+| `camera.h` | `OrbitCamera` and a `viewProjMatrix` convenience function. |
+| `utils.h` | `checked_cast`, logging and `executableDirectory`. |
+| `types.h` | Forward declarations and simple types, includes no Spock, Vulkan or GLM headers. |
 
 ## Samples
 
@@ -130,7 +130,6 @@ There are a set of samples which demonstrate functions of Vulkan and the framewo
 | s10_video_player_sw     | Decodes a video file with FFmpeg and writes each YUV frame straight into persistently mapped. Only built when FFmpeg is found via `pkg-config`. |
 | s11_video_player_hw     | Decodes a video on the GPU with Vulkan Video and FFmpeg. Only built with FFmpeg 7.1 or later. |
 | s12_compute_sort        | Sorts a buffer of random floats on the GPU using VkRadixSort compute shaders on the compute queue. |
-| s13_splat_compute       | More efficient 3DGS renderer using compute-shader sorting. |
 
 ## Building
 

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "types.hpp"
+#include "types.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

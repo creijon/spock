@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "geo/geo3d.hpp"
-#include "geo/intersect3d.hpp"
+#include "geo/geo3d.h"
+#include "geo/intersect3d.h"
 
 #include <catch2/benchmark/catch_benchmark_all.hpp>
 #include <catch2/catch_test_macros.hpp>

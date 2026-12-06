@@ -4,15 +4,15 @@
 // An even more simple example than the cube - just a single quad on the screen.
 // Useful as a basis for 2D rendering samples.
 
-#include "spock/app.hpp"
-#include "spock/creators.hpp"
-#include "spock/foundry.hpp"
-#include "spock/helpers.hpp"
-#include "spock/loader.hpp"
-#include "spock/math.hpp"
-#include "spock/renderer.hpp"
-#include "spock/shaders.hpp"
-#include "spock/wrappers.hpp"
+#include "spock/app.h"
+#include "spock/creators.h"
+#include "spock/foundry.h"
+#include "spock/helpers.h"
+#include "spock/loader.h"
+#include "spock/math.h"
+#include "spock/renderer.h"
+#include "spock/shaders.h"
+#include "spock/wrappers.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

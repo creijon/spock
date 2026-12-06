@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "gpu_fixture.hpp"
-#include "spock/frame_state.hpp"
+#include "gpu_fixture.h"
+#include "spock/frame_state.h"
 
 #include <catch2/catch_test_macros.hpp>
 

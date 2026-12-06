@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/device_selector.hpp"
+#include "spock/device_selector.h"
 
-#include "spock/utils.hpp"
+#include "spock/utils.h"
 
 #include <algorithm>
 #include <cassert>

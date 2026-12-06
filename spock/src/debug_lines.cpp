@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/debug_lines.hpp"
+#include "spock/debug_lines.h"
 
-#include "spock/creators.hpp"
-#include "spock/foundry.hpp"
-#include "spock/shaders.hpp"
+#include "spock/creators.h"
+#include "spock/foundry.h"
+#include "spock/shaders.h"
 
 #include <stdexcept>
 

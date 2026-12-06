@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/assets.hpp"
+#include "spock/assets.h"
 
-#include "spock/utils.hpp"
+#include "spock/utils.h"
 
 #include <fstream>
 #include <stdexcept>

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/app.hpp"
+#include "spock/app.h"
 
 #include <android/looper.h>
 

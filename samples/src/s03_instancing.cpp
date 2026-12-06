@@ -5,14 +5,14 @@
 // The vertex buffer contains a single quad geometry, and the instance buffer contains position and
 // color data for each sprite instance.
 
-#include "spock/app.hpp"
-#include "spock/camera.hpp"
-#include "spock/creators.hpp"
-#include "spock/helpers.hpp"
-#include "spock/math.hpp"
-#include "spock/renderer.hpp"
-#include "spock/shaders.hpp"
-#include "spock/wrappers.hpp"
+#include "spock/app.h"
+#include "spock/camera.h"
+#include "spock/creators.h"
+#include "spock/helpers.h"
+#include "spock/math.h"
+#include "spock/renderer.h"
+#include "spock/shaders.h"
+#include "spock/wrappers.h"
 
 #include <vulkan/vulkan_raii.hpp>
 

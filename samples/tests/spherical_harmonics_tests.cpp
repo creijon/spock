@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spherical_harmonics.hpp"
-#include "spherical_harmonics_shaders.hpp"
-#include "spock/shaders.hpp"
-#include "gpu_fixture.hpp"
+#include "spherical_harmonics.h"
+#include "spherical_harmonics_shaders.h"
+#include "spock/shaders.h"
+#include "gpu_fixture.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
