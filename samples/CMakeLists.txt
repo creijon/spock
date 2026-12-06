@@ -22,6 +22,10 @@ add_custom_target(sample_assets
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/assets
         -DDEST_DIR=${SAMPLE_ASSETS_DIR}
         -P ${CMAKE_CURRENT_SOURCE_DIR}/copy_assets.cmake
+    # splat.h is shared with the C++ code, so it is copied in beside the shaders that include it.
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/splat.h
+        ${SAMPLE_ASSETS_DIR}/shaders/splat.h
     COMMENT "Copying the sample assets"
     VERBATIM)
 

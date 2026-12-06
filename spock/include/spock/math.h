@@ -3,47 +3,14 @@
 
 #pragma once
 
-#if defined(_MSC_VER)
-#pragma warning(disable : 4201) // disable warning C4201: nonstandard extension used: nameless struct/union; needed
-                                // to get glm/detail/type_vec?.hpp without warnings
-#elif defined(__GNUC__)
-// don't know how to switch off that warning here
-#else
-// unknow compiler... just ignore the warnings for yourselves ;)
-#endif
-
-#if defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable : 4127) // conditional expression is constant (glm)
-#endif
-
 #include <glm/glm.hpp>
 #include <glm/gtc/packing.hpp>
 #include <glm/gtc/quaternion.hpp>
-
-#if defined(_MSC_VER)
-#pragma warning(pop)
-#endif
 
 #include <random>
 
 namespace spock
 {
-    struct f16
-    {
-        f16() = default;
-        f16(float f)
-            : value(glm::packHalf1x16(f))
-        {
-        }
-
-        explicit operator float() const
-        {
-            return glm::unpackHalf1x16(value);
-        }
-
-        uint16_t value{0};
-    };
 
     class Transform
     {

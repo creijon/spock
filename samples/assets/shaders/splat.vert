@@ -11,13 +11,9 @@
 #extension GL_EXT_shader_16bit_storage : require
 #extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
 
-// Constants
-const float SPLAT_EXTENT = 3.0;
-const uint SH_DEGREE0_COUNT = 1;
-const uint SH_DEGREE1_COUNT = 3;
-const uint SH_DEGREE2_COUNT = 5;
-const uint SH_DEGREE3_COUNT = 7;
+#include "splat.h"
 
+// Constants
 const float SH_C0 = 0.28209479177387814;
 const float SH_C1 = 0.4886025119029199;
 const float SH_C2_0 = 1.0925484305920792;
@@ -33,20 +29,6 @@ const float SH_C3_4 = -0.4570457994644658;
 const float SH_C3_5 = 1.445305721320277;
 const float SH_C3_6 = -0.5900435899266435;
 
-// Structs
-struct SplatData
-{
-    float position[3];
-    float16_t rotation[4];
-    float16_t scale[3];
-    float16_t opacity;
-    float16_t sh0[3];
-    float16_t sh1[SH_DEGREE1_COUNT][3];
-    float16_t sh2[SH_DEGREE2_COUNT][3];
-    float16_t sh3[SH_DEGREE3_COUNT][3];
-    float16_t padding;
-};
-
 // Buffer Bindings
 layout (binding = 0) uniform FrameConstants
 {
@@ -58,7 +40,7 @@ layout (binding = 0) uniform FrameConstants
 
 layout (std430, binding = 1) readonly buffer SplatBuffer
 {
-  SplatData splats[];
+  SplatInstance splats[];
 } splatBuffer;
 
 // Vertex Bindings
@@ -91,6 +73,16 @@ vec4 halfToVec4(float16_t v[4])
     return vec4(float(v[0]), float(v[1]), float(v[2]), float(v[3]));
 }
 
+f16vec3 halfToHalf3(float16_t v[3])
+{
+    return f16vec3(v[0], v[1], v[2]);
+}
+
+f16vec4 halfToHalf4(float16_t v[4])
+{
+    return f16vec4(v[0], v[1], v[2], v[3]);
+}
+
 mat3 quatToMat3(vec4 q)
 {
     // Quaternion is stored in XYZW format.
@@ -106,7 +98,7 @@ mat3 quatToMat3(vec4 q)
         1.0 - 2.0 * q.x * q.x - 2.0 * q.y * q.y);
 }
 
-vec3 sphericalHarmonicsToRgb(vec3 viewVec, SplatData s)
+vec3 sphericalHarmonicsToRgb(vec3 viewVec, SplatInstance s)
 {
     float x = viewVec.x;
     float y = viewVec.y;
@@ -163,7 +155,7 @@ mat3 projectCovariance(vec3 centreView, vec4 rotation, vec3 scale)
 
 void main()
 {
-    SplatData s = splatBuffer.splats[inSplatIndex];
+    SplatInstance s = splatBuffer.splats[inSplatIndex];
   
     vec3 pos = floatToVec3(s.position);
     vec4 centreClip = fc.proj * fc.view * vec4(pos, 1.0);
@@ -179,15 +171,6 @@ void main()
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         outColor = vec3(0.0);
         outOpacity = 0.0;
-        return;
-    }
-
-    if (false)
-    {
-        outColor = vec3(1.0);
-        //outColor = sphericalHarmonicsToRgb(viewVec, s);
-        outOpacity = 1.0;
-        gl_Position = vec4(ndc.xy + inVertPos * 0.001, ndc.z, 1.0);
         return;
     }
 
@@ -207,15 +190,6 @@ void main()
         abs(b) > 0.00001 ? normalize(vec2(b, lambda1 - a))
                          : (a >= d ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
     vec2 axisDirection2 = vec2(-axisDirection1.y, axisDirection1.x);
-
-    if (false)
-    {
-        outColor = vec3(1.0);
-        //outColor = sphericalHarmonicsToRgb(viewVec, s);
-        outOpacity = 1.0;
-        gl_Position = vec4(ndc.xy + inVertPos * 0.001, ndc.z, 1.0);
-        return;
-    }
 
     vec2 axis1 = SPLAT_EXTENT * sqrt(lambda1) * axisDirection1;
     vec2 axis2 = SPLAT_EXTENT * sqrt(lambda2) * axisDirection2;

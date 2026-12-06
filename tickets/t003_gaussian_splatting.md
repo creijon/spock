@@ -28,7 +28,9 @@ This requires merging functionality from s09 and s12
 
 DONE
 
-2. Move the common code, such as splat representation and SH constants, out of the two samples and into a header.  This should also be shared by the shaders by creating a common representation of float16.
+2. Move the common code, such as splat representation and some SH constants, out of the two samples and into a header.  This should also be shared by the shaders by creating a common representation of float16.
+
+DONE
 
 3. Calculate splat covariance, eigenvectors and SH per-splat.  Currently this is done per-vertex so it does unnecessary work.
 

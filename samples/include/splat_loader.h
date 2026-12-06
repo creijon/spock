@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "splat.h"
+
 #include "spock/assets.h"
 #include "spock/math.h"
 
@@ -21,10 +23,6 @@
 #include <unordered_map>
 #include <vector>
 
-static const uint32_t SH_DEGREE0_COUNT = 1;
-static const uint32_t SH_DEGREE1_COUNT = 3;
-static const uint32_t SH_DEGREE2_COUNT = 5;
-static const uint32_t SH_DEGREE3_COUNT = 7;
 static const uint32_t SH_DEGREE1_OFFSET = 0;
 static const uint32_t SH_DEGREE2_OFFSET = SH_DEGREE1_OFFSET + SH_DEGREE1_COUNT;
 static const uint32_t SH_DEGREE3_OFFSET = SH_DEGREE2_OFFSET + SH_DEGREE2_COUNT;
@@ -34,12 +32,8 @@ constexpr uint32_t SH_CHANNEL_COUNT = 3;
 constexpr uint32_t SH_REST_COUNT = SH_DEGREE1_COUNT + SH_DEGREE2_COUNT + SH_DEGREE3_COUNT;
 constexpr uint32_t SH_REST_FLOAT_COUNT = SH_REST_COUNT * SH_CHANNEL_COUNT;
 
-using float3 = std::array<float, 3>;
-using float4 = std::array<float, 4>;
-using half3 = std::array<spock::f16, 3>;
-using half4 = std::array<spock::f16, 4>;
 
-inline glm::vec3 toVec3(float3 const& v) { return glm::vec3(v[0], v[1], v[2]); }
+inline glm::vec3 toVec3(const float v[3]) { return glm::vec3(v[0], v[1], v[2]); }
 
 // Splat scenes use the OpenCV convention (+Y down, +Z forward), rotate 180 degrees about X to get to our Y-up world.
 static const glm::mat4 SPLAT_TO_WORLD = glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, -1.0f, -1.0f));
@@ -49,19 +43,6 @@ static const glm::quat SPLAT_TO_WORLD_ROTATION = glm::quat_cast(SPLAT_TO_WORLD);
 static const float SH1_TO_WORLD[SH_DEGREE1_COUNT] = { -1.0f, -1.0f, 1.0f };
 static const float SH2_TO_WORLD[SH_DEGREE2_COUNT] = { -1.0f, 1.0f, 1.0f, -1.0f, 1.0f };
 static const float SH3_TO_WORLD[SH_DEGREE3_COUNT] = { -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, -1.0f, 1.0f };
-
-struct SplatInstance
-{
-    float3 position;
-    half4 rotation; // Note: needs to be stored in xyzw order for the shader.
-    half3 scale;
-    spock::f16 opacity;
-    half3 sh0;
-    half3 sh1[SH_DEGREE1_COUNT];
-    half3 sh2[SH_DEGREE2_COUNT];
-    half3 sh3[SH_DEGREE3_COUNT];
-    spock::f16 padding;
-}; // 6 + 8 + 6 + 2 + 16 * 6 + 2 = 120 bytes
 
 struct SplatScene
 {
@@ -312,29 +293,30 @@ inline void loadPly(const std::string& name, SplatScene& scene) {
             plyDetail::readAsFloat(row, y),
             plyDetail::readAsFloat(row, z),
             1.0f);
-        splat.position = {pos.x, pos.y, pos.z};
+        splat.position[0] = pos.x;
+        splat.position[1] = pos.y;
+        splat.position[2] = pos.z;
 
         glm::quat rotation = SPLAT_TO_WORLD_ROTATION * glm::quat(
             plyDetail::readAsFloat(row, rot0),
             plyDetail::readAsFloat(row, rot1),
             plyDetail::readAsFloat(row, rot2),
             plyDetail::readAsFloat(row, rot3));
-        splat.rotation = {rotation.x, rotation.y, rotation.z, rotation.w};
+        splat.rotation[0] = rotation.x;
+        splat.rotation[1] = rotation.y;
+        splat.rotation[2] = rotation.z;
+        splat.rotation[3] = rotation.w;
 
-        splat.scale = {
-            plyDetail::readAsFloat(row, scale0),
-            plyDetail::readAsFloat(row, scale1),
-            plyDetail::readAsFloat(row, scale2)
-        };
+        splat.scale[0] = plyDetail::readAsFloat(row, scale0);
+        splat.scale[1] = plyDetail::readAsFloat(row, scale1);
+        splat.scale[2] = plyDetail::readAsFloat(row, scale2);
 
         splat.opacity = plyDetail::readAsFloat(row, opacity);
 
         // SH Degree 0
-        splat.sh0 = {
-            plyDetail::readAsFloat(row, dcR),
-            plyDetail::readAsFloat(row, dcG),
-            plyDetail::readAsFloat(row, dcB)
-        };
+        splat.sh0[0] = plyDetail::readAsFloat(row, dcR);
+        splat.sh0[1] = plyDetail::readAsFloat(row, dcG);
+        splat.sh0[2] = plyDetail::readAsFloat(row, dcB);
 
         // SH Degree 1, 2, 3
         // The PLY file stores the higher SH degrees in coefficient-major format:
@@ -346,24 +328,24 @@ inline void loadPly(const std::string& name, SplatScene& scene) {
         const uint32_t offsetG = harmonicCount;
         const uint32_t offsetB = harmonicCount * 2;
 
-        auto readSHDegree = [&](half3 shDegree[], uint32_t offset, uint32_t count, const float toWorld[])
+        auto readSHDegree = [&](float16_t shDegree[][3], uint32_t offset, uint32_t count, const float toWorld[])
         {
             if (harmonicCount >= offset + count)
             {
                 for (size_t i = 0; i < count; ++i)
                 {
-                    shDegree[i] = {
-                        toWorld[i] * plyDetail::readAsFloat(row, *shRest[offsetR + offset + i]),
-                        toWorld[i] * plyDetail::readAsFloat(row, *shRest[offsetG + offset + i]),
-                        toWorld[i] * plyDetail::readAsFloat(row, *shRest[offsetB + offset + i])
-                    };
+                    shDegree[i][0] = toWorld[i] * plyDetail::readAsFloat(row, *shRest[offsetR + offset + i]);
+                    shDegree[i][1] = toWorld[i] * plyDetail::readAsFloat(row, *shRest[offsetG + offset + i]);
+                    shDegree[i][2] = toWorld[i] * plyDetail::readAsFloat(row, *shRest[offsetB + offset + i]);
                 }
             }
             else
             {
                 for (size_t i = 0; i < count; ++i)
                 {
-                    shDegree[i] = { 0.0f, 0.0f, 0.0f };
+                    shDegree[i][0] = 0.0f;
+                    shDegree[i][1] = 0.0f;
+                    shDegree[i][2] = 0.0f;
                 }
             }
         };
