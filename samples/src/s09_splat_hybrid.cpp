@@ -173,14 +173,17 @@ public:
             using namespace std;
 #endif
             // Rebuild the sorting data with the new Z distances, in parallel.
+            const float viewZ0 = m_frameConstants.view[0][2];
+            const float viewZ1 = m_frameConstants.view[1][2];
+            const float viewZ2 = m_frameConstants.view[2][2];
             for_each(execution::par, m_sorting.begin(), m_sorting.end(),
                 [&](SortingEntry& entry)
                 {
                     // Index from the element's address: an iota range would run sequentially.
                     uint32_t i = uint32_t(&entry - m_sorting.data());
-                    entry.zDist = m_frameConstants.view[0][2] * m_splatX[i]
-                                + m_frameConstants.view[1][2] * m_splatY[i]
-                                + m_frameConstants.view[2][2] * m_splatZ[i];
+                    entry.zDist = viewZ0 * m_splatX[i]
+                                + viewZ1 * m_splatY[i]
+                                + viewZ2 * m_splatZ[i];
                     entry.index = i;
                 });
 
@@ -322,6 +325,9 @@ private:
     spock::BufferWrapper m_quadBuffer;      // The quad that is instanced.
 
     uint32_t m_splatCount{0};
+
+    // Store the splat positions in a structure of arrays.
+    // This allows the compiler to vectorize the Z distance calculations.
 	std::vector<float> m_splatX;
 	std::vector<float> m_splatY;
 	std::vector<float> m_splatZ;
