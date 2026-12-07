@@ -5,7 +5,6 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/packing.hpp>
 
-#include <array>
 #include <cstdint>
 
 struct float16_t
@@ -25,9 +24,6 @@ struct float16_t
 };
 
 using uint = std::uint32_t;
-using f16vec2 = std::array<float16_t, 2>;
-using f16vec3 = std::array<float16_t, 3>;
-using f16vec4 = std::array<float16_t, 4>;
 
 #endif
 

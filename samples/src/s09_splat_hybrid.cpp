@@ -38,7 +38,7 @@
 #include <utility>
 #include <vector>
 
-// Required for Apple platforms to use parallel execution policy with std::sort.
+// Required for Apple platforms to use parallel execution policy with std::for_each and std::sort.
 #if defined(__APPLE__)
 #include <oneapi/dpl/execution>
 #include <oneapi/dpl/algorithm>
@@ -167,24 +167,25 @@ public:
 
         if (m_sortingRevision == 0 || cameraMoved)
         {
-            // Rebuild the sorting data with the new Z distances.
-            // Because we sort the vertex buffer it is important to do this on an array on the host
-            // and then copy this over to the GPU in one memcpy.  This is because random reads from
-            // the mapped memory are extremely slow, and the multithreading makes it even worse.
-            for (uint32_t i = 0; i < m_splatCount; ++i)
-            {
-                glm::vec4 viewPos = m_frameConstants.view * glm::vec4(toVec3(scene.instances[i].position), 1.0f);
-                m_sorting[i].zDist = viewPos.z;
-                m_sorting[i].index = i;
-            }
-
-            // Sort the splats, back to front.  All view-space Z values are negative, so lowest is furthest away.
-            // Uses parallel execution policy to speed up sorting on large splat counts.
 #if defined(__APPLE__)
             using namespace oneapi::dpl;
 #else
             using namespace std;
 #endif
+            // Rebuild the sorting data with the new Z distances, in parallel.
+            for_each(execution::par, m_sorting.begin(), m_sorting.end(),
+                [&](SortingEntry& entry)
+                {
+                    // Index from the element's address: an iota range would run sequentially.
+                    uint32_t i = uint32_t(&entry - m_sorting.data());
+                    entry.zDist = m_frameConstants.view[0][2] * m_splatX[i]
+                                + m_frameConstants.view[1][2] * m_splatY[i]
+                                + m_frameConstants.view[2][2] * m_splatZ[i];
+                    entry.index = i;
+                });
+
+            // Sort the splats, back to front.
+            // Uses parallel execution policy to speed up sorting on large splat counts.
             sort(execution::par, m_sorting.begin(), m_sorting.end(),
                 [](const SortingEntry& a, const SortingEntry& b) { return a.zDist < b.zDist; });
 
@@ -198,6 +199,17 @@ public:
         // Runs before the first frame: frames would hold descriptor sets from the pool this replaces.
         waitIdle();
         m_splatCount = uint32_t(scene.instances.size());
+
+		// Create a structure of arrays for the splat positions, which will be used to sort the splats back-to-front.
+		m_splatX.resize(m_splatCount);
+		m_splatY.resize(m_splatCount);
+		m_splatZ.resize(m_splatCount);
+		for (uint32_t i = 0; i < m_splatCount; ++i)
+		{
+			m_splatX[i] = scene.instances[i].position[0];
+			m_splatY[i] = scene.instances[i].position[1];
+			m_splatZ[i] = scene.instances[i].position[2];
+		}
 
         m_descriptorSetLayout = spock::createDescriptorSetLayout(
             m_foundry->device(),
@@ -310,6 +322,9 @@ private:
     spock::BufferWrapper m_quadBuffer;      // The quad that is instanced.
 
     uint32_t m_splatCount{0};
+	std::vector<float> m_splatX;
+	std::vector<float> m_splatY;
+	std::vector<float> m_splatZ;
     FrameConstants m_frameConstants{};
     std::vector<SortingEntry> m_sorting;
     uint64_t m_sortingRevision{0};
