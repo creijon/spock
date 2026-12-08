@@ -76,6 +76,9 @@ namespace spock
         // Records the commands inside the render pass.
         virtual void render(FrameState &frame) = 0;
 
+        // Records commands after the render pass.
+        virtual void finishFrame(FrameState &) {}
+
         FoundryPtr m_foundry;
         // Built once for these formats, so it outlives any one swapchain.
         vk::raii::RenderPass m_renderPass{nullptr};

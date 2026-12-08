@@ -228,6 +228,7 @@ public:
     // Signalled with computeTimelineValue when the frame's sort completes.
     vk::raii::Semaphore const computeTimeline{nullptr};
     uint64_t computeTimelineValue{0};
+    uint32_t graphicsTimer{spock::Profiler::NO_TIMER};
 };
 
 class SplatComputeRenderer : public spock::Renderer
@@ -253,7 +254,7 @@ public:
         };
     }
 
-    // The latest GPU times of the sort and the draw in milliseconds, or 0 before they have a result.
+    // The latest GPU times of the sort and render pass in milliseconds, or 0 before they have a result.
     double computeTime() const { return latestTime(m_computeProfiler, COMPUTE_TIMER); }
     double graphicsTime() const { return latestTime(m_graphicsProfiler, GRAPHICS_TIMER); }
 
@@ -409,6 +410,7 @@ protected:
         frameData.update(m_frameConstants);
 
         m_graphicsProfiler.beginFrame(frameData.commandBuffer, frameData.frameIndex);
+        frameData.graphicsTimer = m_graphicsProfiler.startTimer(frameData.commandBuffer, GRAPHICS_TIMER);
 
         // The pool's wait doesn't cover an abandoned frame's sort, as no graphics submission waited for it.
         vk::Result waitResult = m_foundry->device().waitSemaphores(
@@ -466,6 +468,12 @@ protected:
             {*frameData.computeTimeline, signalValue, vk::PipelineStageFlagBits::eVertexInput});
     }
 
+    void finishFrame(spock::FrameState &frame) override
+    {
+        auto& frameData = static_cast<SplatFrameState&>(frame);
+        m_graphicsProfiler.stopTimer(frameData.commandBuffer, frameData.graphicsTimer);
+    }
+
     void render(spock::FrameState &frame) override
     {
         // The graphics pipeline might be null if the shader compilation failed, so don't try to render in that case.
@@ -473,7 +481,6 @@ protected:
 
         auto& frameData = static_cast<SplatFrameState&>(frame);
         auto& commandBuffer = frameData.commandBuffer;
-        spock::TimerGuard graphicsTimer(m_graphicsProfiler, commandBuffer, GRAPHICS_TIMER);
 
         // Bind the pipeline, and the quad and sorted splats as vertex buffers.
         commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, m_graphicsPipeline);

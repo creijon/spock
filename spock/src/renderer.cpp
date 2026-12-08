@@ -72,6 +72,7 @@ namespace spock
             render(frame);
         }
 
+        finishFrame(frame);
         m_frameCount++;
     }
 } // namespace spock

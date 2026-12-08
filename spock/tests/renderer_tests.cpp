@@ -271,10 +271,14 @@ namespace
         {
             calls.push_back({'r', &frame});
         }
+        void finishFrame(spock::FrameState &frame) override
+        {
+            calls.push_back({'f', &frame});
+        }
     };
 } // namespace
 
-TEST_CASE("Renderer calls prepare and render in order for each frame", "[gpu]")
+TEST_CASE("Renderer calls prepare, render and finishFrame in order for each frame", "[gpu]")
 {
     auto fixture = createGpuFixture();
     if (!fixture) SKIP("No usable headless Vulkan device");
@@ -289,14 +293,16 @@ TEST_CASE("Renderer calls prepare and render in order for each frame", "[gpu]")
         CHECK((result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR));
     }
 
-    REQUIRE(renderer.calls.size() == size_t(2 * frameCount));
+    REQUIRE(renderer.calls.size() == size_t(3 * frameCount));
     for (int frame = 0; frame < frameCount; ++frame)
     {
         INFO("frame " << frame);
-        HookRenderer::Call const *calls = &renderer.calls[size_t(2 * frame)];
+        HookRenderer::Call const *calls = &renderer.calls[size_t(3 * frame)];
         CHECK(calls[0].hook == 'p');
         CHECK(calls[1].hook == 'r');
+        CHECK(calls[2].hook == 'f');
         CHECK(calls[1].frame == calls[0].frame);
+        CHECK(calls[2].frame == calls[0].frame);
     }
 }
 
