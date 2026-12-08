@@ -530,7 +530,7 @@ protected:
         };
 
         spock::DeviceRequirements requirements{
-            vk::QueueFlagBits::eGraphics,
+            vk::QueueFlagBits::eGraphics | vk::QueueFlagBits::eCompute,
             vk::PhysicalDeviceType::eDiscreteGpu,
             extensions,
             {},
