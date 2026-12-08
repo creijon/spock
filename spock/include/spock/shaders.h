@@ -12,14 +12,14 @@
 namespace spock
 {
     // #include "x" looks beside the including file, then in assetDirectory()
-	// #include <x> looks only in assetDirectory().
+    // #include <x> looks only in assetDirectory().
     vk::raii::ShaderModule compileShader(
         vk::raii::Device const& device,
         vk::ShaderStageFlagBits shaderStage,
         std::string const& shaderSource);
 
     // Reads the GLSL source with loadAsset() and compiles it
-	// includes receives every file it #includes, even on failure.
+    // includes receives every file it #includes, even on failure.
     vk::raii::ShaderModule loadShader(
         vk::raii::Device const& device,
         vk::ShaderStageFlagBits shaderStage,

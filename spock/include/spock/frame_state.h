@@ -45,6 +45,7 @@ namespace spock
         uint64_t timelineValue{0};
 
         uint32_t imageIndex{0}; // The index of this frame in the swapchain.
+        uint32_t frameIndex{0}; // The index of this frame in its pool, set by the pool.
 
         // Allows synchronisation between queues.
         std::vector<SemaphoreWait> extraWaitSemaphores;

@@ -228,11 +228,11 @@ namespace spock
         std::string const& shaderSource)
     {
         return compileNamedShader(
-			device,
-			shaderStage,
-			shaderSource,
-			{},
-			nullptr);
+            device,
+            shaderStage,
+            shaderSource,
+            {},
+            nullptr);
     }
 
     vk::raii::ShaderModule loadShader(
@@ -251,12 +251,12 @@ namespace spock
         try
         {
             return compileNamedShader(
-				device,
-				shaderStage,
-				std::string(reinterpret_cast<char const *>(source.data()),
-				source.size()),
-				name,
-				includes);
+                device,
+                shaderStage,
+                std::string(reinterpret_cast<char const *>(source.data()),
+                source.size()),
+                name,
+                includes);
         }
         catch (std::exception const& e)
         {

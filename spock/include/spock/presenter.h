@@ -93,14 +93,14 @@ namespace spock
 
         std::vector<vk::raii::Semaphore> m_renderSemaphores;
 
-		// Order is important for swapchain and imageview destruction.
+        // Order is important for swapchain and imageview destruction.
         vk::raii::SwapchainKHR m_swapchain{nullptr};
         std::vector<vk::Image> m_images;
         std::vector<vk::raii::ImageView> m_imageViews;
-		ImageWrapper m_depthBuffer;
+        ImageWrapper m_depthBuffer;
         std::vector<vk::raii::Framebuffer> m_frameBuffers;
 
-		vk::Format m_colorFormat{};
+        vk::Format m_colorFormat{};
         vk::Extent2D m_extent{};
         vk::SurfaceTransformFlagBitsKHR m_preTransform{vk::SurfaceTransformFlagBitsKHR::eIdentity};
         vk::PresentModeKHR m_presentMode{vk::PresentModeKHR::eFifo};

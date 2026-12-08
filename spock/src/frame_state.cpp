@@ -53,6 +53,7 @@ namespace spock
             {
                 throw std::invalid_argument("FrameStatePool: frame factory returned nullptr");
             }
+            m_frames.back()->frameIndex = i;
         }
     }
 

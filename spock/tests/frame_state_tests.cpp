@@ -90,6 +90,18 @@ TEST_CASE("FrameStatePool enforces borrowing and rotates abandoned frames", "[gp
     }
 }
 
+TEST_CASE("FrameStatePool numbers its frames in rotation order", "[gpu][frame-state]")
+{
+    auto fixture = spock_test::createGpuFixture();
+    if (!fixture) SKIP("No usable headless Vulkan device");
+    spock::FrameStatePool pool(fixture->foundry, 3);
+    for (uint32_t i = 0; i < 6; ++i)
+    {
+        auto frame = pool.acquireFrame();
+        CHECK(frame.get().frameIndex == i % 3);
+    }
+}
+
 TEST_CASE("FrameStatePool rejects null frame factories", "[gpu][frame-state]")
 {
     auto fixture = spock_test::createGpuFixture();
