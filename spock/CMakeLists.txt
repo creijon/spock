@@ -14,7 +14,7 @@ set(SOURCE
     src/device_selector.cpp
     src/foundry.cpp
     src/frame_state.cpp
-    src/governor.cpp
+    src/conductor.cpp
     src/helpers.cpp
     src/loader.cpp
     src/math.cpp

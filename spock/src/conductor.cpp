@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-#include "spock/governor.h"
+#include "spock/conductor.h"
 
 #include "spock/helpers.h"
 
@@ -10,7 +10,7 @@
 
 namespace spock
 {
-    Governor::Governor(
+    Conductor::Conductor(
         FoundryPtr const &foundry,
         vk::SurfaceKHR surface,
         vk::Extent2D const &extent,
@@ -24,36 +24,36 @@ namespace spock
     {
         if (!m_surface)
         {
-            throw std::invalid_argument("Governor: the surface is null");
+            throw std::invalid_argument("Conductor: the surface is null");
         }
 
         vk::Format const colorFormat = pickSurfaceFormat(m_foundry->physicalDevice(), m_surface).format;
         m_renderer = createRenderer(colorFormat, m_framesInFlight);
         if (!m_renderer)
         {
-            throw std::invalid_argument("Governor: the renderer factory returned nullptr");
+            throw std::invalid_argument("Conductor: the renderer factory returned nullptr");
         }
 
         createPresenter(extent);
     }
 
-    Governor::~Governor()
+    Conductor::~Conductor()
     {
         m_foundry->waitIdleNoThrow();
     }
 
-    void Governor::resizeWindow(vk::Extent2D const &extent)
+    void Conductor::resizeWindow(vk::Extent2D const &extent)
     {
         if (!m_surface)
         {
-            throw std::logic_error("Governor::resizeWindow: the surface has been released, call setSurface() instead");
+            throw std::logic_error("Conductor::resizeWindow: the surface has been released, call setSurface() instead");
         }
         // Frames in flight may still be drawing into the old Presenter's framebuffers.
         m_foundry->waitIdle();
         createPresenter(extent);
     }
 
-    void Governor::releaseSurface()
+    void Conductor::releaseSurface()
     {
         // The swapchain must be destroyed before its surface, and the GPU may still be using it.
         m_foundry->waitIdle();
@@ -61,15 +61,15 @@ namespace spock
         m_surface = nullptr;
     }
 
-    void Governor::setSurface(vk::SurfaceKHR surface, vk::Extent2D const &extent)
+    void Conductor::setSurface(vk::SurfaceKHR surface, vk::Extent2D const &extent)
     {
         if (!surface)
         {
-            throw std::invalid_argument("Governor::setSurface: the surface is null");
+            throw std::invalid_argument("Conductor::setSurface: the surface is null");
         }
         if (pickSurfaceFormat(m_foundry->physicalDevice(), surface).format != m_renderer->colorFormat())
         {
-            throw std::runtime_error("Governor::setSurface: the surface needs a different color format from the render pass");
+            throw std::runtime_error("Conductor::setSurface: the surface needs a different color format from the render pass");
         }
         // A swapchain can only be handed over to one for the same surface, so the old one is destroyed first.
         releaseSurface();
@@ -77,12 +77,12 @@ namespace spock
         createPresenter(extent);
     }
 
-    void Governor::waitIdle() const
+    void Conductor::waitIdle() const
     {
         m_foundry->waitIdle();
     }
 
-    void Governor::createPresenter(vk::Extent2D const &extent)
+    void Conductor::createPresenter(vk::Extent2D const &extent)
     {
         // The old presenter is kept alive until its replacement exists so its swapchain can be handed over.
         // Assigning the new one then destroys the old one, including its retired swapchain.
@@ -101,7 +101,7 @@ namespace spock
         m_renderer->setExtent(m_presenter->extent());
     }
 
-    vk::Result Governor::renderFrame(std::chrono::microseconds frameTime)
+    vk::Result Conductor::renderFrame(std::chrono::microseconds frameTime)
     {
         if (!m_presenter)
         {
@@ -140,7 +140,7 @@ namespace spock
         return m_presenter->present(frame);
     }
 
-    void Governor::submit(FrameState &frame)
+    void Conductor::submit(FrameState &frame)
     {
         FrameState::SemaphoreWait const acquireWait = m_presenter->acquireWait(frame);
         std::vector<vk::Semaphore> waitSemaphores{ acquireWait.semaphore };
@@ -177,7 +177,7 @@ namespace spock
         ++frame.timelineValue;
     }
 
-    void Governor::abandonFrame(FrameState &frame) noexcept
+    void Conductor::abandonFrame(FrameState &frame) noexcept
     {
         frame.extraWaitSemaphores.clear();
         frame.extraSignalSemaphores.clear();
