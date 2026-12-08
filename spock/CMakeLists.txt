@@ -19,6 +19,7 @@ set(SOURCE
     src/loader.cpp
     src/math.cpp
     src/presenter.cpp
+    src/profiler.cpp
     src/renderer.cpp
     src/shaders.cpp
     src/utils.cpp
@@ -38,6 +39,7 @@ set(HEADERS
     include/spock/loader.h
     include/spock/math.h
     include/spock/presenter.h
+    include/spock/profiler.h
     include/spock/renderer.h
     include/spock/shaders.h
     include/spock/types.h

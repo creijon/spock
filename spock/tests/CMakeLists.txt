@@ -12,6 +12,7 @@ add_executable(spock_tests
     helpers_tests.cpp
     math_extended_tests.cpp
     math_tests.cpp
+    profiler_tests.cpp
     renderer_tests.cpp
     shaders_tests.cpp
     test_setup.cpp
