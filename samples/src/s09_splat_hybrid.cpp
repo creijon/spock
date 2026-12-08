@@ -88,7 +88,7 @@ static const std::array<std::string, 5> SPLAT_FILES = {
     "pachnoda",
     "tomatoes",
     "tetrarthria",
-	"vegetables"
+    "vegetables"
 };
 
 static const std::string SPLAT_PATH = "splats/";
@@ -203,16 +203,16 @@ public:
         waitIdle();
         m_splatCount = uint32_t(scene.instances.size());
 
-		// Create a structure of arrays for the splat positions, which will be used to sort the splats back-to-front.
-		m_splatX.resize(m_splatCount);
-		m_splatY.resize(m_splatCount);
-		m_splatZ.resize(m_splatCount);
-		for (uint32_t i = 0; i < m_splatCount; ++i)
-		{
-			m_splatX[i] = scene.instances[i].position[0];
-			m_splatY[i] = scene.instances[i].position[1];
-			m_splatZ[i] = scene.instances[i].position[2];
-		}
+        // Create a structure of arrays for the splat positions, which will be used to sort the splats back-to-front.
+        m_splatX.resize(m_splatCount);
+        m_splatY.resize(m_splatCount);
+        m_splatZ.resize(m_splatCount);
+        for (uint32_t i = 0; i < m_splatCount; ++i)
+        {
+            m_splatX[i] = scene.instances[i].position[0];
+            m_splatY[i] = scene.instances[i].position[1];
+            m_splatZ[i] = scene.instances[i].position[2];
+        }
 
         m_descriptorSetLayout = spock::createDescriptorSetLayout(
             m_foundry->device(),
@@ -328,9 +328,9 @@ private:
 
     // Store the splat positions in a structure of arrays.
     // This allows the compiler to vectorize the Z distance calculations.
-	std::vector<float> m_splatX;
-	std::vector<float> m_splatY;
-	std::vector<float> m_splatZ;
+    std::vector<float> m_splatX;
+    std::vector<float> m_splatY;
+    std::vector<float> m_splatZ;
     FrameConstants m_frameConstants{};
     std::vector<SortingEntry> m_sorting;
     uint64_t m_sortingRevision{0};

@@ -192,8 +192,8 @@ public:
         try
         {
             if ((m_compShader == nullptr) || (shaderStages & vk::ShaderStageFlagBits::eCompute))
-			{
-				m_compShader = spock::loadShader(m_foundry->device(), vk::ShaderStageFlagBits::eCompute, SHADER_PATH + COMPUTE_SHADER, &m_compIncludes);
+            {
+                m_compShader = spock::loadShader(m_foundry->device(), vk::ShaderStageFlagBits::eCompute, SHADER_PATH + COMPUTE_SHADER, &m_compIncludes);
             }
         }
         catch (std::exception const& e)
@@ -201,16 +201,16 @@ public:
             spock::writeLog(std::string(e.what()));
         }
 
-		if (m_compShader != nullptr)
-		{
-			vk::PipelineShaderStageCreateInfo computeStageInfo({}, vk::ShaderStageFlagBits::eCompute, *m_compShader, "main");
+        if (m_compShader != nullptr)
+        {
+            vk::PipelineShaderStageCreateInfo computeStageInfo({}, vk::ShaderStageFlagBits::eCompute, *m_compShader, "main");
 
-			m_compute.pipeline = spock::createComputePipeline(
-				m_foundry->device(),
-				computeStageInfo,
-				m_compute.layout);
-	    }
-	}
+            m_compute.pipeline = spock::createComputePipeline(
+                m_foundry->device(),
+                computeStageInfo,
+                m_compute.layout);
+        }
+    }
 
     // True if the compute shader or a file it includes is among the modified file names.
     bool computeShaderModified(std::set<std::string> const& modifiedFiles) const
@@ -327,7 +327,7 @@ protected:
     // Runs the compute pass on the compute queue, then makes the graphics submission wait for it.
     void prepare(spock::FrameState &frame) override
     {
-		if (m_compute.pipeline == nullptr) return; // Don't run compute if the shader compilation failed.
+        if (m_compute.pipeline == nullptr) return; // Don't run compute if the shader compilation failed.
 
         auto& frameData = static_cast<ShaderLabComputeFrameState&>(frame);
         auto& computeCommandBuffer = frameData.computeCommandBuffer;
@@ -399,7 +399,7 @@ protected:
 
         if (computeFamily != graphicsFamily)
         {
-			// If the queue families are different, the graphics queue must acquire ownership of the image before reading it.
+            // If the queue families are different, the graphics queue must acquire ownership of the image before reading it.
             vk::ImageMemoryBarrier acquire{
                 {}, vk::AccessFlagBits::eShaderRead,
                 vk::ImageLayout::eGeneral, vk::ImageLayout::eShaderReadOnlyOptimal,
