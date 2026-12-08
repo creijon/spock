@@ -88,9 +88,6 @@ namespace spock
 
         QueueFamilies const &queueFamilies() const { return m_queueFamilies; }
 
-		uint32_t recordTimestamp(vk::QueueFlags queueFlags);
-		std::vector<uint64_t> getTimestamps(vk::QueueFlags queueFlags) const;
-
         // The device extensions the device was created with, including the ones the Foundry always adds.
         std::vector<std::string> const &extensions() const { return m_extensions; }
 
@@ -135,8 +132,6 @@ namespace spock
         vk::raii::CommandPool m_commandPool{nullptr};
         vk::raii::CommandPool m_computeCommandPool{nullptr};
         vk::raii::CommandPool m_transferCommandPool{nullptr};
-
-		vk::raii::QueryPool m_timestampQueryPool{nullptr};
 
         vk::raii::Queue m_graphicsQueue{nullptr};
         vk::raii::Queue m_presentQueue{nullptr};
