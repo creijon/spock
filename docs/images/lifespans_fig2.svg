@@ -79,9 +79,9 @@
           <text x="16" y="48" class="lbl">Compute queue</text>
           <text x="16" y="62" class="sub">s13, t003</text>
           <text x="16" y="100" class="lbl">Host</text>
-          <text x="16" y="114" class="sub">Governor::renderFrame()</text>
+          <text x="16" y="114" class="sub">Conductor::renderFrame()</text>
           <text x="16" y="152" class="lbl">Graphics queue</text>
-          <text x="16" y="166" class="sub">Governor::submit()</text>
+          <text x="16" y="166" class="sub">Conductor::submit()</text>
           <text x="16" y="222" class="lbl">Present engine</text>
           <text x="16" y="236" class="sub">on screen</text>
 

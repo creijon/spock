@@ -67,9 +67,9 @@ void App::run(android_app *androidApp)
         std::this_thread::sleep_until(startTime + m_time);
     }
 
-    if (m_governor)
+    if (m_conductor)
     {
-        m_governor->waitIdle();
+        m_conductor->waitIdle();
     }
 }
 
@@ -105,20 +105,20 @@ void App::handleCommand(android_app *androidApp, int32_t command)
     {
     case APP_CMD_INIT_WINDOW:
         m_window.setNativeWindow(androidApp->window);
-        if (m_governor)
+        if (m_conductor)
         {
-            m_governor->setSurface(m_window.surface(), m_window.extents());
+            m_conductor->setSurface(m_window.surface(), m_window.extents());
         }
         else
         {
-            createGovernor();
+            createConductor();
         }
         break;
     case APP_CMD_TERM_WINDOW:
         // The glue lets the native window go when this returns, so the swapchain and surface go first.
-        if (m_governor)
+        if (m_conductor)
         {
-            m_governor->releaseSurface();
+            m_conductor->releaseSurface();
         }
         m_window.releaseNativeWindow();
         break;

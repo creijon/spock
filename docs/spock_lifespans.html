@@ -274,9 +274,9 @@
           <text x="16" y="48" class="lbl">Compute queue</text>
           <text x="16" y="62" class="sub">s13, t003</text>
           <text x="16" y="100" class="lbl">Host</text>
-          <text x="16" y="114" class="sub">Governor::renderFrame()</text>
+          <text x="16" y="114" class="sub">Conductor::renderFrame()</text>
           <text x="16" y="152" class="lbl">Graphics queue</text>
-          <text x="16" y="166" class="sub">Governor::submit()</text>
+          <text x="16" y="166" class="sub">Conductor::submit()</text>
           <text x="16" y="222" class="lbl">Present engine</text>
           <text x="16" y="236" class="sub">on screen</text>
 
@@ -379,7 +379,7 @@
           <text x="455" y="374" text-anchor="middle" class="sync">a per-slot semaphore would be reused here</text>
         </svg>
       </div>
-      <figcaption>The timeline semaphore frees slot 0 when f0's GPU work ends, and f3 reuses the slot straight away. f0's render-finished semaphore is consumed by the present engine, and the host only knows it is free when f4 acquires image 0 again. A semaphore indexed by slot would be reused inside the hatched window, so the Presenter indexes them by image (<code>d516f67</code>) and hands the right one to <code>Governor::submit()</code> through <code>renderSignal()</code>. Compute work joins the same submission through <code>extraWaitSemaphores</code>, as in s13.</figcaption>
+      <figcaption>The timeline semaphore frees slot 0 when f0's GPU work ends, and f3 reuses the slot straight away. f0's render-finished semaphore is consumed by the present engine, and the host only knows it is free when f4 acquires image 0 again. A semaphore indexed by slot would be reused inside the hatched window, so the Presenter indexes them by image (<code>d516f67</code>) and hands the right one to <code>Conductor::submit()</code> through <code>renderSignal()</code>. Compute work joins the same submission through <code>extraWaitSemaphores</code>, as in s13.</figcaption>
     </figure>
   </section>
 
@@ -389,16 +389,16 @@
     <h2>Who owns each lifespan</h2>
     <figure>
       <div class="card scroll">
-        <svg viewBox="0 0 1000 540" role="img" aria-label="Class ownership, coloured by lifespan. The Governor owns the frame pool, the Renderer and the Presenter, runs the frame loop and the submit, and handles resizes and surface changes. The Renderer owns the scene resources and the render pass, built once for the formats. The Presenter is one object per swapchain: the swapchain, image views, framebuffers, depth buffer and per-image render-finished semaphores, built in its constructor. The Foundry owns the device and is shared by all of them.">
+        <svg viewBox="0 0 1000 540" role="img" aria-label="Class ownership, coloured by lifespan. The Conductor owns the frame pool, the Renderer and the Presenter, runs the frame loop and the submit, and handles resizes and surface changes. The Renderer owns the scene resources and the render pass, built once for the formats. The Presenter is one object per swapchain: the swapchain, image views, framebuffers, depth buffer and per-image render-finished semaphores, built in its constructor. The Foundry owns the device and is shared by all of them.">
           <defs>
             <marker id="f3-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M0 0L10 5L0 10z" class="ah"/>
             </marker>
           </defs>
 
-          <!-- Governor -->
+          <!-- Conductor -->
           <rect x="290" y="20" width="420" height="134" rx="8" class="box"/>
-          <text x="304" y="42" class="lbl">Governor</text>
+          <text x="304" y="42" class="lbl">Conductor</text>
           <text x="696" y="42" text-anchor="end" class="sub">owned by the App</text>
           <g class="ls-frame">
             <rect x="304" y="56" width="118" height="20" rx="4" class="chip"/>
@@ -465,15 +465,15 @@
           <text x="300" y="502" class="sub">createSwapchain() · submit()</text>
         </svg>
       </div>
-      <figcaption>Colours show which lifespan each member belongs to. Each class owns one lifespan: the Governor the frames in flight, the Renderer the scene, and the Presenter a single swapchain with its per-image semaphores, so a resize replaces the whole Presenter. The Governor declares the renderer, the Presenter and the frame pool in that order, so the frames are destroyed first and the renderer last.</figcaption>
+      <figcaption>Colours show which lifespan each member belongs to. Each class owns one lifespan: the Conductor the frames in flight, the Renderer the scene, and the Presenter a single swapchain with its per-image semaphores, so a resize replaces the whole Presenter. The Conductor declares the renderer, the Presenter and the frame pool in that order, so the frames are destroyed first and the renderer last.</figcaption>
     </figure>
     <div class="notes">
       <h3>Why it's arranged this way</h3>
       <ul>
         <li><b>The render pass is in the Renderer.</b> It depends only on the colour and depth formats, so the Renderer builds it once, and pipelines can still be built while there's no surface.</li>
-        <li><b>The frame pool is in the Governor.</b> It survives resizes and lost surfaces, because no <code>FrameState</code> subclass holds anything sized to the swapchain (s13's per-frame image is a fixed 512×512), so only a scene change needs new frames. The frames are destroyed before the renderer, so they can hold descriptor sets from the renderer's pool.</li>
+        <li><b>The frame pool is in the Conductor.</b> It survives resizes and lost surfaces, because no <code>FrameState</code> subclass holds anything sized to the swapchain (s13's per-frame image is a fixed 512×512), so only a scene change needs new frames. The frames are destroyed before the renderer, so they can hold descriptor sets from the renderer's pool.</li>
         <li><b>The Presenter lives as long as its swapchain.</b> It's replaced rather than rebuilt: its constructor builds the swapchain and everything sized to it, and its destructor frees them.</li>
-        <li><b>The Governor does the submit.</b> The timeline that frees a frame belongs with the pool, so the Presenter only hands over its acquire wait and render-finished signal, through <code>acquireWait()</code> and <code>renderSignal()</code>, and presents.</li>
+        <li><b>The Conductor does the submit.</b> The timeline that frees a frame belongs with the pool, so the Presenter only hands over its acquire wait and render-finished signal, through <code>acquireWait()</code> and <code>renderSignal()</code>, and presents.</li>
       </ul>
     </div>
   </section>
@@ -504,7 +504,7 @@
 
           <!-- lane labels -->
           <text x="16" y="52" class="lbl">Host</text>
-          <text x="16" y="66" class="sub">App · Governor</text>
+          <text x="16" y="66" class="sub">App · Conductor</text>
           <text x="16" y="104" class="lbl">Graphics queue</text>
           <text x="16" y="118" class="sub">GPU-bound</text>
 
@@ -597,8 +597,8 @@
     <div class="notes">
       <h3>Step by step</h3>
       <ol>
-        <li><b>Notice.</b> After every frame, <code>App::renderFrame()</code> compares <code>Window::framebufferSize()</code> with the size it last built for. It also takes the same path when <code>Governor::renderFrame()</code> returns <code>eErrorOutOfDateKHR</code> from the acquire, or <code>eSuboptimalKHR</code> or <code>eErrorOutOfDateKHR</code> from the present. A 0×0 size means the window is minimised, so it's skipped and checked again on the next frame.</li>
-        <li><b>Wait.</b> <code>Governor::resizeWindow()</code> calls <code>Foundry::waitIdle()</code>, because frames already submitted may still be drawing into the old Presenter's framebuffers and depth buffer. One wait for the whole device is simpler than tracking which frames used the old Presenter, and resizes are rare.</li>
+        <li><b>Notice.</b> After every frame, <code>App::renderFrame()</code> compares <code>Window::framebufferSize()</code> with the size it last built for. It also takes the same path when <code>Conductor::renderFrame()</code> returns <code>eErrorOutOfDateKHR</code> from the acquire, or <code>eSuboptimalKHR</code> or <code>eErrorOutOfDateKHR</code> from the present. A 0×0 size means the window is minimised, so it's skipped and checked again on the next frame.</li>
+        <li><b>Wait.</b> <code>Conductor::resizeWindow()</code> calls <code>Foundry::waitIdle()</code>, because frames already submitted may still be drawing into the old Presenter's framebuffers and depth buffer. One wait for the whole device is simpler than tracking which frames used the old Presenter, and resizes are rare.</li>
         <li><b>Build.</b> <code>createPresenter()</code> builds the new Presenter while the old one still exists and passes the old one as <code>oldPresenter</code>, so <code>Foundry::createSwapchain()</code> hands its swapchain over as <code>oldSwapchain</code>. The new extent is the surface's <code>currentExtent</code> when the surface reports one. Otherwise it's the requested size, clamped to the surface's limits. Either way, width and height are swapped for a 90° or 270° <code>preTransform</code>. The constructor then builds the image views, the render-finished semaphores, the depth buffer and the framebuffers.</li>
         <li><b>Swap.</b> Assigning the new Presenter to <code>m_presenter</code> destroys the old one, with its framebuffers, depth buffer, image views, semaphores and retired swapchain.</li>
         <li><b>Tell the Renderer.</b> <code>setExtent()</code> receives the extent the swapchain was actually created with. <code>recordFrame()</code> sets the render area, viewport and scissor from it. Pipelines take the viewport and scissor as dynamic state, so the render pass and pipelines are kept.</li>
@@ -629,7 +629,7 @@
           <!-- pool -->
           <rect x="20" y="20" width="370" height="190" rx="8" class="box"/>
           <text x="34" y="42" class="lbl">FrameStatePool</text>
-          <text x="376" y="42" text-anchor="end" class="sub">owned by the Governor</text>
+          <text x="376" y="42" text-anchor="end" class="sub">owned by the Conductor</text>
           <g class="ls-frame">
             <rect x="44" y="60" width="80" height="40" rx="4" class="chip on"/>
             <rect x="154" y="60" width="80" height="40" rx="4" class="chip"/>
@@ -672,7 +672,7 @@
           <text x="640" y="198" class="sub">s04 line vertices · s09 sort buffer · s13 image</text>
 
           <!-- one borrow -->
-          <text x="20" y="244" class="lbl">One borrow, in Governor::renderFrame()</text>
+          <text x="20" y="244" class="lbl">One borrow, in Conductor::renderFrame()</text>
 
           <rect x="20" y="258" width="168" height="100" rx="8" class="box"/>
           <text x="32" y="280" class="lbl">acquireFrame()</text>
@@ -737,13 +737,13 @@
     <div class="notes">
       <h3>How the pool works</h3>
       <ul>
-        <li><b>Built on the first frame.</b> The Governor creates the pool in the first <code>renderFrame()</code>, not in its constructor, so the Renderer subclass has already built what its frames refer to. The pool calls the Renderer's <code>createFrameFunc()</code> once per slot, <code>framesInFlight</code> times (3 by default). If the Renderer doesn't set one, the pool makes plain <code>FrameState</code>s.</li>
+        <li><b>Built on the first frame.</b> The Conductor creates the pool in the first <code>renderFrame()</code>, not in its constructor, so the Renderer subclass has already built what its frames refer to. The pool calls the Renderer's <code>createFrameFunc()</code> once per slot, <code>framesInFlight</code> times (3 by default). If the Renderer doesn't set one, the pool makes plain <code>FrameState</code>s.</li>
         <li><b>One borrow at a time.</b> <code>acquireFrame()</code> lends out the slot at <code>m_nextFrame</code> through a <code>FrameStateGuard</code>, which can't be copied or moved. Calling <code>acquireFrame()</code> again before the guard is gone throws <code>std::logic_error</code>. The guard's destructor moves <code>m_nextFrame</code> on however the borrow ended, so the slots are always used in turn.</li>
         <li><b>The wait.</b> Before lending a slot out, the host waits for the slot's <code>timeline</code> to reach <code>timelineValue</code>. A slot that has never been submitted is at 0, so it doesn't wait. If the GPU doesn't get there within 5 seconds, the pool throws <code>std::runtime_error</code> instead of hanging.</li>
-        <li><b>The value only moves with a submission.</b> <code>Governor::submit()</code> signals <code>timelineValue + 1</code>, and increments <code>timelineValue</code> only after the queue has accepted the submission, so a failed submit leaves nothing to wait for. If no image is acquired (<code>eErrorOutOfDateKHR</code> after a resize, or a timeout), nothing is submitted and the value doesn't change. If recording throws, <code>abandonFrame()</code> submits no commands but still waits on the acquire semaphore and signals the timeline.</li>
+        <li><b>The value only moves with a submission.</b> <code>Conductor::submit()</code> signals <code>timelineValue + 1</code>, and increments <code>timelineValue</code> only after the queue has accepted the submission, so a failed submit leaves nothing to wait for. If no image is acquired (<code>eErrorOutOfDateKHR</code> after a resize, or a timeout), nothing is submitted and the value doesn't change. If recording throws, <code>abandonFrame()</code> submits no commands but still waits on the acquire semaphore and signals the timeline.</li>
         <li><b>Why the acquire semaphore can belong to the slot.</b> Only the slot's own submission waits on it, and that submission signals the slot's timeline. So by the time the pool's wait returns, the semaphore has been consumed and is free for the next <code>acquireNextImage()</code>. The render-finished semaphore has no such guarantee, so it belongs to the image instead (Fig. 2).</li>
         <li><b>What subclasses add.</b> Anything that's written every frame needs one copy per slot. s04 keeps a vertex buffer of debug lines. s09 keeps a uniform buffer, a sort buffer and a descriptor set, allocated on first use. s13 keeps a compute command buffer, an image, descriptor sets and a compute timeline, which joins the graphics submit through <code>extraWaitSemaphores</code>.</li>
-        <li><b>Destruction.</b> The pool's destructor waits for the device to be idle before the frames are destroyed. The Governor declares the pool last, so it's destroyed before the Presenter and the Renderer.</li>
+        <li><b>Destruction.</b> The pool's destructor waits for the device to be idle before the frames are destroyed. The Conductor declares the pool last, so it's destroyed before the Presenter and the Renderer.</li>
       </ul>
     </div>
   </section>
@@ -787,7 +787,7 @@
   <section>
     <p class="eyebrow">History</p>
     <h2>How the design got here</h2>
-    <p class="intro">The first version had one class, <code>Framework</code>, that owned objects from every lifespan, next to a <code>Presenter</code> for the swapchain. Over four months, each lifespan was pulled out into a class of its own: the device into the Foundry, the frames into the FrameStatePool, the surface into the Window, everything sized to the swapchain into the Presenter, and the frame loop into the Governor. The Renderer was left with only the scene.</p>
+    <p class="intro">The first version had one class, <code>Framework</code>, that owned objects from every lifespan, next to a <code>Presenter</code> for the swapchain. Over four months, each lifespan was pulled out into a class of its own: the device into the Foundry, the frames into the FrameStatePool, the surface into the Window, everything sized to the swapchain into the Presenter, and the frame loop into the Conductor. The Renderer was left with only the scene.</p>
     <div class="card scroll">
       <table class="compare owners">
         <thead>
@@ -872,7 +872,7 @@
             <td><span class="own was">Renderer + Presenter</span></td>
             <td><span class="own was">Renderer + Presenter</span></td>
             <td><span class="own was">Renderer + Presenter</span></td>
-            <td><span class="own">Governor</span></td>
+            <td><span class="own">Conductor</span></td>
           </tr>
         </tbody>
       </table>
@@ -919,7 +919,6 @@
         <li><b><code>c6c65c3</code> (26 Nov).</b> The <code>Controller</code> took the Presenter, the frame pool, the surface handling and the frame loop out of the Renderer. A resize waits for the GPU and replaces only the Presenter, so the frames survive it.</li>
         <li><b><code>0a73c2e</code> (26 Nov).</b> The submit moved from the Presenter to the Controller, which takes <code>acquireWait()</code> and <code>renderSignal()</code> from the Presenter.</li>
         <li><b><code>910eb02</code> (30 Nov).</b> Android support, with the window's lifecycle driving <code>releaseSurface()</code> and <code>setSurface()</code>.</li>
-        <li><b><code>31b3364</code> (2 Dec).</b> <code>Controller</code> renamed <code>Governor</code>.</li>
       </ul>
     </div>
   </section>
@@ -963,7 +962,7 @@
     </div>
   </section>
 
-  <footer>Drawn from <code>app.cpp</code>, <code>governor.cpp</code>, <code>presenter.cpp</code>, <code>frame_state.cpp</code>, <code>renderer.cpp</code> and <code>helpers.cpp</code>, samples s04, s09 and s13, commit <code>d516f67</code>, the Vulkan-Hpp sample <code>15_DrawCube</code>, and the git history.</footer>
+  <footer>Drawn from <code>app.cpp</code>, <code>conductor.cpp</code>, <code>presenter.cpp</code>, <code>frame_state.cpp</code>, <code>renderer.cpp</code> and <code>helpers.cpp</code>, samples s04, s09 and s13, commit <code>d516f67</code>, the Vulkan-Hpp sample <code>15_DrawCube</code>, and the git history.</footer>
 </div>
 
 </body></html>

@@ -88,7 +88,7 @@
 
           <!-- lane labels -->
           <text x="16" y="52" class="lbl">Host</text>
-          <text x="16" y="66" class="sub">App · Governor</text>
+          <text x="16" y="66" class="sub">App · Conductor</text>
           <text x="16" y="104" class="lbl">Graphics queue</text>
           <text x="16" y="118" class="sub">GPU-bound</text>
 

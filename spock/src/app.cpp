@@ -65,7 +65,7 @@ FoundryPtr App::createFoundry() const
 #if !defined(__ANDROID__)
 void App::run()
 {
-    createGovernor();
+    createConductor();
 
     auto startTime{std::chrono::steady_clock::now()};
     m_time = std::chrono::microseconds(0);
@@ -80,14 +80,14 @@ void App::run()
         std::this_thread::sleep_until(startTime + m_time);
     }
 
-    m_governor->waitIdle();
+    m_conductor->waitIdle();
 }
 #endif
 
-void App::createGovernor()
+void App::createConductor()
 {
     m_foundry = createFoundry();
-    m_governor = std::make_unique<Governor>(
+    m_conductor = std::make_unique<Conductor>(
         m_foundry,
         m_window.surface(),
         m_window.extents(),
@@ -97,7 +97,7 @@ void App::createGovernor()
 void App::renderFrame()
 {
     update();
-    vk::Result result = m_governor->renderFrame(m_time);
+    vk::Result result = m_conductor->renderFrame(m_time);
 
     // Check for window resize.
     vk::Extent2D fbExtents = m_window.framebufferSize();
@@ -111,7 +111,7 @@ void App::renderFrame()
         if (fbExtents.width != 0 && fbExtents.height != 0)
         {
             m_window.setExtents(fbExtents);
-            m_governor->resizeWindow(fbExtents);
+            m_conductor->resizeWindow(fbExtents);
         }
         else
         {

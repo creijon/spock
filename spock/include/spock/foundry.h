@@ -63,10 +63,7 @@ namespace spock
     public:
         // For the moment, device with graphics and present queues is always required.
         // I'll support headless compute-only devices in the future, but for now this is a graphics app.
-        // presentSurface: used only to choose a device and present queue that can present to it. The Foundry
-        // doesn't keep it, so the surface can be destroyed and replaced, e.g. when an Android app is paused.
-        // requiredQueues: in addition to the graphics and present, but prefers dedicated families.
-        // preferredDevice: devices of this type are chosen first; otherwise discrete > integrated > virtual > CPU.
+        // presentSurface: used only to choose a device and present queue that can present to it.
         Foundry(
             vk::raii::Instance const &instance,
             vk::SurfaceKHR presentSurface,
@@ -90,6 +87,9 @@ namespace spock
         vk::raii::Queue const &videoDecodeQueue() const { return m_videoDecodeQueue; }
 
         QueueFamilies const &queueFamilies() const { return m_queueFamilies; }
+
+		uint32_t recordTimestamp(vk::QueueFlags queueFlags);
+		std::vector<uint64_t> getTimestamps(vk::QueueFlags queueFlags) const;
 
         // The device extensions the device was created with, including the ones the Foundry always adds.
         std::vector<std::string> const &extensions() const { return m_extensions; }
@@ -135,6 +135,8 @@ namespace spock
         vk::raii::CommandPool m_commandPool{nullptr};
         vk::raii::CommandPool m_computeCommandPool{nullptr};
         vk::raii::CommandPool m_transferCommandPool{nullptr};
+
+		vk::raii::QueryPool m_timestampQueryPool{nullptr};
 
         vk::raii::Queue m_graphicsQueue{nullptr};
         vk::raii::Queue m_presentQueue{nullptr};

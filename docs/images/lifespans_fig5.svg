@@ -73,7 +73,7 @@
           <!-- pool -->
           <rect x="20" y="20" width="370" height="190" rx="8" class="box"/>
           <text x="34" y="42" class="lbl">FrameStatePool</text>
-          <text x="376" y="42" text-anchor="end" class="sub">owned by the Governor</text>
+          <text x="376" y="42" text-anchor="end" class="sub">owned by the Conductor</text>
           <g class="ls-frame">
             <rect x="44" y="60" width="80" height="40" rx="4" class="chip on"/>
             <rect x="154" y="60" width="80" height="40" rx="4" class="chip"/>
@@ -116,7 +116,7 @@
           <text x="640" y="198" class="sub">s04 line vertices · s09 sort buffer · s13 image</text>
 
           <!-- one borrow -->
-          <text x="20" y="244" class="lbl">One borrow, in Governor::renderFrame()</text>
+          <text x="20" y="244" class="lbl">One borrow, in Conductor::renderFrame()</text>
 
           <rect x="20" y="258" width="168" height="100" rx="8" class="box"/>
           <text x="32" y="280" class="lbl">acquireFrame()</text>
