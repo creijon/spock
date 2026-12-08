@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jon Creighton
 // SPDX-License-Identifier: MIT
 
-// This sample implements a 3D Gaussian Splatting renderer, extending s09 to sort the splats with a compute shader.
+// This sample implements a 3D Gaussian Splatting renderer, extending s09 to sort the splats with compute shaders on the compute queue.
 // Some code in it was derived from:
 // Feldman, Benjamin. (May 2026). “3D Gaussian Splatting in a Weekend”. bfeldman.me.
 // https://bfeldman.me/3dgs-weekend/
@@ -17,6 +17,7 @@
 #include "spock/file_watcher.h"
 #include "spock/helpers.h"
 #include "spock/math.h"
+#include "spock/profiler.h"
 #include "spock/renderer.h"
 #include "spock/shaders.h"
 #include "spock/utils.h"
@@ -26,12 +27,15 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <exception>
+#include <iomanip>
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -55,6 +59,8 @@ static constexpr uint32_t BLOCKS_PER_WORKGROUP = 32;
 static constexpr uint32_t SHIFT_COUNT = 4;         // four 8-bit passes sort a 32-bit key
 static constexpr uint32_t REQUIRED_SUBGROUP_SIZE = 32;
 static_assert(SHIFT_COUNT % 2 == 0, "The sorted keys and values must end up back in buffer A");
+
+static constexpr std::chrono::nanoseconds COMPUTE_TIMEOUT{std::chrono::seconds(5)};
 
 struct SortPushConstants
 {
@@ -99,16 +105,24 @@ static const std::array<std::string, 5> SPLAT_FILES = {
     "pachnoda",
     "tomatoes",
     "tetrarthria",
-	"vegetables"
+    "vegetables"
 };
 
 static const std::string SPLAT_PATH = "splats/";
 
+static const std::string COMPUTE_TIMER = "compute";
+static const std::string GRAPHICS_TIMER = "graphics";
+
+// Each frame in flight has its own sort buffers, so the sort for one frame can overlap the drawing of another.
 class SplatFrameState : public spock::FrameState
 {
 public:
     explicit SplatFrameState(spock::FoundryPtr const &foundry)
         : spock::FrameState(foundry)
+        , computeCommandBuffer(spock::createCommandBuffer(foundry->device(), foundry->computeCommandPool()))
+        , computeTimeline(foundry->device().createSemaphore(
+            vk::StructureChain<vk::SemaphoreCreateInfo, vk::SemaphoreTypeCreateInfo>{
+                {}, { vk::SemaphoreType::eTimeline, 0 } }.get()))
     {
     }
 
@@ -121,7 +135,8 @@ public:
         vk::raii::DescriptorSetLayout const &sortSetLayout,
         spock::BufferWrapper const &splatStorage,
         uint32_t splatCount,
-        uint32_t numWorkgroups)
+        uint32_t numWorkgroups,
+        std::vector<uint32_t> const &sharedQueueFamilies)
     {
         // The renderer creates frames on the first render after construction, resize or a scene load.
         if (descriptorSet != nullptr) return;
@@ -137,11 +152,13 @@ public:
             vk::BufferUsageFlagBits::eVertexBuffer;
 
         // Ping-pong buffers: each radix sort pass reads one and writes the other.
+        // The sort ends in A, which the graphics queue reads, so only A is shared with it.
         keysA = spock::BufferWrapper(
             foundry,
             elementsBytes,
             elementsUsage,
-            vk::MemoryPropertyFlagBits::eDeviceLocal);
+            vk::MemoryPropertyFlagBits::eDeviceLocal,
+            sharedQueueFamilies);
         keysB = spock::BufferWrapper(
             foundry,
             elementsBytes,
@@ -151,7 +168,8 @@ public:
             foundry,
             elementsBytes,
             elementsUsage,
-            vk::MemoryPropertyFlagBits::eDeviceLocal);
+            vk::MemoryPropertyFlagBits::eDeviceLocal,
+            sharedQueueFamilies);
         valuesB = spock::BufferWrapper(
             foundry,
             elementsBytes,
@@ -205,6 +223,11 @@ public:
     vk::raii::DescriptorSet histogramSetForB{nullptr};
     vk::raii::DescriptorSet sortSetAtoB{nullptr};
     vk::raii::DescriptorSet sortSetBtoA{nullptr};
+
+    vk::raii::CommandBuffer computeCommandBuffer{nullptr};
+    // Signalled with computeTimelineValue when the frame's sort completes.
+    vk::raii::Semaphore const computeTimeline{nullptr};
+    uint64_t computeTimelineValue{0};
 };
 
 class SplatComputeRenderer : public spock::Renderer
@@ -221,12 +244,18 @@ public:
             {0.05f, 0.08f, 0.15f, 1.0f},
             {1.0f, 0},
             false)
+        , m_computeProfiler(foundry, foundry->queueFamilies().compute, framesInFlight, 1)
+        , m_graphicsProfiler(foundry, foundry->queueFamilies().graphics, framesInFlight, 1)
     {
         m_createFrameFunc = [](spock::FoundryPtr const& foundry)
         {
             return std::make_unique<SplatFrameState>(foundry);
         };
     }
+
+    // The latest GPU times of the sort and the draw in milliseconds, or 0 before they have a result.
+    double computeTime() const { return latestTime(m_computeProfiler, COMPUTE_TIMER); }
+    double graphicsTime() const { return latestTime(m_graphicsProfiler, GRAPHICS_TIMER); }
 
     void update(SplatScene const &scene, spock::OrbitCamera const &camera, vk::Extent2D const &viewExtents)
     {
@@ -275,7 +304,8 @@ public:
             m_foundry,
             sizeof(SplatInstance) * m_splatCount,
             vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eTransferDst,
-            vk::MemoryPropertyFlagBits::eDeviceLocal);
+            vk::MemoryPropertyFlagBits::eDeviceLocal,
+            sharedQueueFamilies());
         m_splatStorage.upload(m_foundry, scene.instances);
 
         // Create a small vertex buffer for the quad rendering.
@@ -361,6 +391,7 @@ public:
     }
 
 protected:
+    // Sorts the splats on the compute queue, then makes the graphics submission wait for the sort.
     void prepare(spock::FrameState &frame) override
     {
         auto& frameData = static_cast<SplatFrameState&>(frame);
@@ -373,18 +404,33 @@ protected:
             m_sortSetLayout,
             m_splatStorage,
             m_splatCount,
-            m_numWorkgroups);
+            m_numWorkgroups,
+            sharedQueueFamilies());
         frameData.update(m_frameConstants);
 
-        auto& commandBuffer = frameData.commandBuffer;
+        m_graphicsProfiler.beginFrame(frameData.commandBuffer, frameData.frameIndex);
+
+        // The pool's wait doesn't cover an abandoned frame's sort, as no graphics submission waited for it.
+        vk::Result waitResult = m_foundry->device().waitSemaphores(
+            vk::SemaphoreWaitInfo({}, *frameData.computeTimeline, frameData.computeTimelineValue),
+            static_cast<uint64_t>(COMPUTE_TIMEOUT.count()));
+        if (waitResult != vk::Result::eSuccess)
+        {
+            throw std::runtime_error("Waiting for the compute timeline failed: " + vk::to_string(waitResult));
+        }
+
+        auto& computeCommandBuffer = frameData.computeCommandBuffer;
+        computeCommandBuffer.begin({vk::CommandBufferUsageFlagBits::eOneTimeSubmit});
+        m_computeProfiler.beginFrame(computeCommandBuffer, frameData.frameIndex);
+        uint32_t const computeTimer = m_computeProfiler.startTimer(computeCommandBuffer, COMPUTE_TIMER);
         vk::MemoryBarrier computeBarrier(vk::AccessFlagBits::eShaderWrite, vk::AccessFlagBits::eShaderRead);
 
         // Write each splat's depth and index into buffer A.
-        commandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, m_depthPipeline);
-        commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, m_depthPipelineLayout, 0, {frameData.depthSet}, nullptr);
-        spock::pushConstants(commandBuffer, m_depthPipelineLayout, vk::ShaderStageFlagBits::eCompute, DepthPushConstants{m_frameConstants.view, m_splatCount});
-        commandBuffer.dispatch(ceilDiv(m_splatCount, WORKGROUP_SIZE), 1, 1);
-        commandBuffer.pipelineBarrier(vk::PipelineStageFlagBits::eComputeShader, vk::PipelineStageFlagBits::eComputeShader, {}, computeBarrier, nullptr, nullptr);
+        computeCommandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, m_depthPipeline);
+        computeCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, m_depthPipelineLayout, 0, {frameData.depthSet}, nullptr);
+        spock::pushConstants(computeCommandBuffer, m_depthPipelineLayout, vk::ShaderStageFlagBits::eCompute, DepthPushConstants{m_frameConstants.view, m_splatCount});
+        computeCommandBuffer.dispatch(ceilDiv(m_splatCount, WORKGROUP_SIZE), 1, 1);
+        computeCommandBuffer.pipelineBarrier(vk::PipelineStageFlagBits::eComputeShader, vk::PipelineStageFlagBits::eComputeShader, {}, computeBarrier, nullptr, nullptr);
 
         // Each pass sorts on the next 8 bits of the key, ping-ponging between buffers A and B.
         vk::DescriptorSet histogramSets[2] = {*frameData.histogramSetForA, *frameData.histogramSetForB};
@@ -393,21 +439,31 @@ protected:
         {
             uint32_t parity = iteration % 2;
             SortPushConstants pushConstants{m_splatCount, iteration * 8, m_numWorkgroups, BLOCKS_PER_WORKGROUP};
-            spock::pushConstants(commandBuffer, m_sortPipelineLayout, vk::ShaderStageFlagBits::eCompute, pushConstants);
+            spock::pushConstants(computeCommandBuffer, m_sortPipelineLayout, vk::ShaderStageFlagBits::eCompute, pushConstants);
 
-            commandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, m_histogramPipeline);
-            commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, m_sortPipelineLayout, 0, histogramSets[parity], nullptr);
-            commandBuffer.dispatch(m_numWorkgroups, 1, 1);
-            commandBuffer.pipelineBarrier(vk::PipelineStageFlagBits::eComputeShader, vk::PipelineStageFlagBits::eComputeShader, {}, computeBarrier, nullptr, nullptr);
+            computeCommandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, m_histogramPipeline);
+            computeCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, m_sortPipelineLayout, 0, histogramSets[parity], nullptr);
+            computeCommandBuffer.dispatch(m_numWorkgroups, 1, 1);
+            computeCommandBuffer.pipelineBarrier(vk::PipelineStageFlagBits::eComputeShader, vk::PipelineStageFlagBits::eComputeShader, {}, computeBarrier, nullptr, nullptr);
 
-            commandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, m_sortPipeline);
-            commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, m_sortPipelineLayout, 1, sortSets[parity], nullptr);
-            commandBuffer.dispatch(m_numWorkgroups, 1, 1);
-            commandBuffer.pipelineBarrier(vk::PipelineStageFlagBits::eComputeShader, vk::PipelineStageFlagBits::eComputeShader, {}, computeBarrier, nullptr, nullptr);
+            computeCommandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, m_sortPipeline);
+            computeCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, m_sortPipelineLayout, 1, sortSets[parity], nullptr);
+            computeCommandBuffer.dispatch(m_numWorkgroups, 1, 1);
+            computeCommandBuffer.pipelineBarrier(vk::PipelineStageFlagBits::eComputeShader, vk::PipelineStageFlagBits::eComputeShader, {}, computeBarrier, nullptr, nullptr);
         }
+        m_computeProfiler.stopTimer(computeCommandBuffer, computeTimer);
+        computeCommandBuffer.end();
 
-        vk::MemoryBarrier vertexBarrier(vk::AccessFlagBits::eShaderWrite, vk::AccessFlagBits::eVertexAttributeRead);
-        commandBuffer.pipelineBarrier(vk::PipelineStageFlagBits::eComputeShader, vk::PipelineStageFlagBits::eVertexInput, {}, vertexBarrier, nullptr, nullptr);
+        // Signal the next timeline value when the sort completes.
+        uint64_t const signalValue = frameData.computeTimelineValue + 1;
+        vk::TimelineSemaphoreSubmitInfo timelineInfo({}, signalValue);
+        vk::SubmitInfo submitInfo({}, {}, *computeCommandBuffer, *frameData.computeTimeline, &timelineInfo);
+        m_foundry->computeQueue().submit(submitInfo);
+        frameData.computeTimelineValue = signalValue;
+
+        // The graphics submission waits for that value before reading the sorted splats as vertex attributes.
+        frameData.extraWaitSemaphores.push_back(
+            {*frameData.computeTimeline, signalValue, vk::PipelineStageFlagBits::eVertexInput});
     }
 
     void render(spock::FrameState &frame) override
@@ -417,6 +473,7 @@ protected:
 
         auto& frameData = static_cast<SplatFrameState&>(frame);
         auto& commandBuffer = frameData.commandBuffer;
+        spock::TimerGuard graphicsTimer(m_graphicsProfiler, commandBuffer, GRAPHICS_TIMER);
 
         // Bind the pipeline, and the quad and sorted splats as vertex buffers.
         commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, m_graphicsPipeline);
@@ -427,6 +484,21 @@ protected:
     }
 
 private:
+    // Buffers used on both queues are shared concurrently when the queues are in different families.
+    std::vector<uint32_t> sharedQueueFamilies() const
+    {
+        spock::QueueFamilies const &families = m_foundry->queueFamilies();
+        if (families.compute == families.graphics) return {};
+        return {families.graphics, families.compute};
+    }
+
+    static double latestTime(spock::Profiler const &profiler, std::string const &timerName)
+    {
+        auto const times = profiler.getTimestamps({});
+        auto const found = times.find(timerName);
+        return (found != times.end()) ? found->second : 0.0;
+    }
+
     vk::raii::DescriptorSetLayout m_descriptorSetLayout{nullptr};
     vk::raii::DescriptorPool m_descriptorPool{nullptr};
     vk::raii::PipelineLayout m_pipelineLayout{nullptr};
@@ -452,6 +524,10 @@ private:
     uint32_t m_splatCount{0};
     uint32_t m_numWorkgroups{0};
     FrameConstants m_frameConstants{};
+
+    // One profiler per queue: they share a queue when the device has no separate compute family.
+    spock::Profiler m_computeProfiler;
+    spock::Profiler m_graphicsProfiler;
 };
 
 class SplatComputeApp : public spock::App
@@ -494,7 +570,7 @@ protected:
         };
 
         spock::DeviceRequirements requirements{
-            vk::QueueFlagBits::eGraphics,
+            vk::QueueFlagBits::eGraphics | vk::QueueFlagBits::eCompute,
             vk::PhysicalDeviceType::eDiscreteGpu,
             extensions,
             {},
@@ -557,9 +633,24 @@ protected:
             renderer.waitIdle();
             renderer.createPipeline(modifiedShaders);
         }
+
+        printGpuTimes(renderer);
     }
 
 private:
+    void printGpuTimes(SplatComputeRenderer const &renderer)
+    {
+        auto const now = std::chrono::steady_clock::now();
+        if (now - m_lastGpuPrint < std::chrono::seconds(1)) return;
+        m_lastGpuPrint = now;
+
+        std::ostringstream message;
+        message << std::fixed << std::setprecision(3)
+            << "GPU compute: " << renderer.computeTime() << " ms, "
+            << "graphics: " << renderer.graphicsTime() << " ms\n";
+        spock::writeLog(message.str());
+    }
+
     void loadScene()
     {
         std::string filename = SPLAT_PATH + SPLAT_FILES[m_sceneIndex] + "/scene.ply";
@@ -584,6 +675,7 @@ private:
     spock::OrbitCamera m_camera{glm::vec3(0.0f), 5.0f, 5.0f, 45.0f, 0.01f, 100.0f};
 
     spock::FileWatcher m_watcher;
+    std::chrono::steady_clock::time_point m_lastGpuPrint{std::chrono::steady_clock::now()};
 };
 
 int main(int argc, char** argv)
