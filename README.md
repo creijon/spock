@@ -144,6 +144,20 @@ cmake --build build --target s02_shaderlab
 
 The build copies `samples/assets` into an `assets` folder next to the sample binaries, for example `build/bin/Debug/assets`, and the samples load their files from there. Only changed files are copied.
 
+The splat scenes in `samples/assets/splats` are stored with [Git LFS](https://git-lfs.com). Without git-lfs, each `scene.ply` is checked out as a small text pointer and `s09_splat_hybrid` and `s14_splat_compute` can't load the scenes. Install git-lfs (`sudo apt install git-lfs` on Ubuntu, `brew install git-lfs` on MacOS; Git for Windows includes it), then enable it once for your user before cloning:
+
+```bash
+git lfs install
+```
+
+A clone made after this downloads the scenes on checkout. In a clone made before git-lfs was enabled, download them with:
+
+```bash
+git lfs pull
+```
+
+The next build copies them into the `assets` folder.
+
 To create an optimized release build:
 
 ```bash
@@ -205,6 +219,7 @@ To skip the GPU tests, for example on a machine without a Vulkan driver:
 Installed on your system:
 - CMake 3.15+
 - C++20 compiler
+- Git LFS, for the splat scenes (see [Building](#building))
 - Vulkan SDK with Vulkan 1.4 headers (`createInstance` requests `VK_API_VERSION_1_4` by default)
 - TBB (Linux and MacOS only, for the parallel sort in the samples)
 - FFmpeg (`libavformat`, `libavcodec`, `libavutil`, `libswscale`), optional; found via `pkg-config` and only needed for the `s10_video_player_sw` and `s11_video_player_hw` samples. `s11_video_player_hw` needs FFmpeg 7.1 or later, built with Vulkan support.
