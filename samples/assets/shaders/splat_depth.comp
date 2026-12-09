@@ -5,11 +5,6 @@
 
 #version 460
 
-#extension GL_EXT_shader_16bit_storage : require
-#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
-
-#include "splat.h"
-
 layout (local_size_x = 256) in;
 
 layout (push_constant, std430) uniform PushConstants
@@ -18,9 +13,9 @@ layout (push_constant, std430) uniform PushConstants
     uint splatCount;
 } pc;
 
-layout (std430, binding = 0) readonly buffer SplatBuffer
+layout (std430, binding = 0) readonly buffer SplatPositions
 {
-    SplatInstance splats[];
+    vec4 positions[];
 };
 
 layout (std430, binding = 1) writeonly buffer Keys
@@ -41,9 +36,7 @@ void main()
         return;
     }
 
-    vec3 position = vec3(splats[index].position[0], splats[index].position[1], splats[index].position[2]);
-
     // View-space z is negative in front of the camera, so an ascending sort draws back to front.
-    keys[index] = (pc.view * vec4(position, 1.0)).z;
+    keys[index] = (pc.view * positions[index]).z;
     values[index] = index;
 }

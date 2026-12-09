@@ -75,11 +75,6 @@ struct DepthPushConstants
     uint32_t splatCount;
 };
 
-static uint32_t ceilDiv(uint32_t numerator, uint32_t denominator)
-{
-    return (numerator + denominator - 1) / denominator;
-}
-
 // Padded to match the std140 layout of the FrameConstants uniform block in splat.vert
 struct FrameConstants
 {
@@ -127,6 +122,7 @@ public:
         vk::raii::DescriptorSetLayout const &histogramSetLayout,
         vk::raii::DescriptorSetLayout const &sortSetLayout,
         spock::BufferWrapper const &splatStorage,
+        spock::BufferWrapper const &splatPositions,
         uint32_t splatCount,
         uint32_t numWorkgroups)
     {
@@ -185,7 +181,7 @@ public:
         sortSetBtoA = allocateSet(sortSetLayout);
 
         spock::updateDescriptorSets(device, descriptorSet, {uniforms, splatStorage}, {});
-        spock::updateDescriptorSets(device, depthSet, {splatStorage, keysA, valuesA}, {});
+        spock::updateDescriptorSets(device, depthSet, {splatPositions, keysA, valuesA}, {});
         spock::updateDescriptorSets(device, histogramSetForA, {keysA, histograms}, {});
         spock::updateDescriptorSets(device, histogramSetForB, {keysB, histograms}, {});
         spock::updateDescriptorSets(device, sortSetAtoB, {keysA, keysB, valuesA, valuesB, histograms}, {});
@@ -258,7 +254,7 @@ public:
         // Runs before the first frame: frames would hold descriptor sets from the pool this replaces.
         waitIdle();
         m_splatCount = uint32_t(scene.instances.size());
-        m_numWorkgroups = ceilDiv(ceilDiv(m_splatCount, BLOCKS_PER_WORKGROUP), WORKGROUP_SIZE);
+        m_numWorkgroups = spock::ceilDiv(spock::ceilDiv(m_splatCount, BLOCKS_PER_WORKGROUP), WORKGROUP_SIZE);
 
         vk::raii::Device const &device = m_foundry->device();
 
@@ -291,6 +287,19 @@ public:
             vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eTransferDst,
             vk::MemoryPropertyFlagBits::eDeviceLocal);
         m_splatStorage.upload(m_foundry, scene.instances);
+        m_splatPositions = spock::BufferWrapper(
+            m_foundry,
+            sizeof(glm::vec4) * m_splatCount,
+            vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eTransferDst,
+            vk::MemoryPropertyFlagBits::eDeviceLocal);
+        std::vector<glm::vec4> splatPositions;
+        splatPositions.reserve(m_splatCount);
+        for (const auto& instance : scene.instances)
+        {
+            glm::vec4 position{instance.position[0], instance.position[1], instance.position[2], 1.0f};
+            splatPositions.emplace_back(position);
+        }
+        m_splatPositions.upload(m_foundry, splatPositions);
 
         // Create a small vertex buffer for the quad rendering.
         m_quadBuffer = spock::BufferWrapper(
@@ -386,6 +395,7 @@ protected:
             m_histogramSetLayout,
             m_sortSetLayout,
             m_splatStorage,
+            m_splatPositions,
             m_splatCount,
             m_numWorkgroups);
         frameData.update(m_frameConstants);
@@ -399,7 +409,7 @@ protected:
         commandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, m_depthPipeline);
         commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, m_depthPipelineLayout, 0, {frameData.depthSet}, nullptr);
         spock::pushConstants(commandBuffer, m_depthPipelineLayout, vk::ShaderStageFlagBits::eCompute, DepthPushConstants{m_frameConstants.view, m_splatCount});
-        commandBuffer.dispatch(ceilDiv(m_splatCount, WORKGROUP_SIZE), 1, 1);
+        commandBuffer.dispatch(spock::ceilDiv(m_splatCount, WORKGROUP_SIZE), 1, 1);
         commandBuffer.pipelineBarrier(vk::PipelineStageFlagBits::eComputeShader, vk::PipelineStageFlagBits::eComputeShader, {}, computeBarrier, nullptr, nullptr);
 
         // Each pass sorts on the next 8 bits of the key, ping-ponging between buffers A and B.
@@ -480,6 +490,7 @@ private:
 
     // Constant data.
     spock::BufferWrapper m_splatStorage;    // The splat data.
+    spock::BufferWrapper m_splatPositions;  // The splat positions, used for sorting.
     spock::BufferWrapper m_quadBuffer;      // The quad that is instanced.
 
     uint32_t m_splatCount{0};
@@ -530,7 +541,7 @@ protected:
         };
 
         spock::DeviceRequirements requirements{
-            vk::QueueFlagBits::eGraphics | vk::QueueFlagBits::eCompute,
+            vk::QueueFlagBits::eGraphics,
             vk::PhysicalDeviceType::eDiscreteGpu,
             extensions,
             {},

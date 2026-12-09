@@ -45,6 +45,6 @@ struct SplatInstance
     float16_t sh2[SH_DEGREE2_COUNT][3];
     float16_t sh3[SH_DEGREE3_COUNT][3];
     float16_t padding;
-}; // 6 + 8 + 6 + 2 + 16 * 6 + 2 = 120 bytes
+}; // 12 + 8 + 6 + 2 + 16 * 6 + 2 = 126 bytes, padded to 128 for the float alignment
 
 #endif // SPOCK_SPLAT_H_INCLUDED

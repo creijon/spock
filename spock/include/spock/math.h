@@ -7,10 +7,15 @@
 #include <glm/gtc/packing.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include <cstdint>
 #include <random>
 
 namespace spock
 {
+    inline uint32_t ceilDiv(uint32_t numerator, uint32_t denominator)
+    {
+        return (numerator + denominator - 1) / denominator;
+    }
 
     class Transform
     {

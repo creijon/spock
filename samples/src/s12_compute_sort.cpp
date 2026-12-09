@@ -9,6 +9,7 @@
 
 #include "spock/app.h"
 #include "spock/creators.h"
+#include "spock/math.h"
 #include "spock/renderer.h"
 #include "spock/shaders.h"
 #include "spock/utils.h"
@@ -58,11 +59,6 @@ namespace
         uint32_t numWorkgroups;
         uint32_t numBlocksPerWorkgroup;
     };
-
-    uint32_t ceilDiv(uint32_t numerator, uint32_t denominator)
-    {
-        return (numerator + denominator - 1) / denominator;
-    }
 } // namespace
 
 class ComputeSortRenderer : public spock::Renderer
@@ -89,8 +85,8 @@ public:
 protected:
     void createResources()
     {
-        uint32_t globalInvocations = ceilDiv(ELEMENT_COUNT, BLOCKS_PER_WORKGROUP);
-        m_numWorkgroups = ceilDiv(globalInvocations, WORKGROUP_SIZE);
+        uint32_t globalInvocations = spock::ceilDiv(ELEMENT_COUNT, BLOCKS_PER_WORKGROUP);
+        m_numWorkgroups = spock::ceilDiv(globalInvocations, WORKGROUP_SIZE);
 
         vk::DeviceSize elementsBytes = vk::DeviceSize(ELEMENT_COUNT) * sizeof(uint32_t);
         vk::DeviceSize histogramBytes = vk::DeviceSize(m_numWorkgroups) * RADIX_SORT_BINS * sizeof(uint32_t);
