@@ -179,7 +179,7 @@ public:
 
         // An opaque full-screen quad needs neither a depth test nor blending.
         m_graphics.pipeline = spock::createGraphicsPipeline(
-            m_foundry->device(),
+            *m_foundry,
             graphicsStagesInfo,
             m_graphics.layout,
             m_renderPass,
@@ -206,7 +206,7 @@ public:
             vk::PipelineShaderStageCreateInfo computeStageInfo({}, vk::ShaderStageFlagBits::eCompute, *m_compShader, "main");
 
             m_compute.pipeline = spock::createComputePipeline(
-                m_foundry->device(),
+                *m_foundry,
                 computeStageInfo,
                 m_compute.layout);
         }

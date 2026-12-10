@@ -81,7 +81,7 @@ void main()
             {{}, vk::ShaderStageFlagBits::eFragment, *fragShader, "main"}};
 
         m_pipeline = createGraphicsPipeline(
-            foundry->device(),
+            *foundry,
             shaderStages,
             m_pipelineLayout,
             renderPass,

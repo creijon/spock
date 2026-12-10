@@ -344,7 +344,7 @@ public:
             vertexFormat.addAttributes({ {vk::Format::eR32Uint, 0} }, sizeof(uint32_t), 2, vk::VertexInputRate::eInstance);
 
             m_graphicsPipeline = spock::createGraphicsPipeline(
-                m_foundry->device(),
+                *m_foundry,
                 shaderStagesInfo,
                 m_pipelineLayout,
                 m_renderPass,
@@ -378,9 +378,9 @@ public:
             sortStageInfo.pNext = &requiredSubgroupSize;
         }
 
-        m_depthPipeline = spock::createComputePipeline(device, depthStageInfo, m_depthPipelineLayout);
-        m_histogramPipeline = spock::createComputePipeline(device, histogramStageInfo, m_sortPipelineLayout);
-        m_sortPipeline = spock::createComputePipeline(device, sortStageInfo, m_sortPipelineLayout);
+        m_depthPipeline = spock::createComputePipeline(*m_foundry, depthStageInfo, m_depthPipelineLayout);
+        m_histogramPipeline = spock::createComputePipeline(*m_foundry, histogramStageInfo, m_sortPipelineLayout);
+        m_sortPipeline = spock::createComputePipeline(*m_foundry, sortStageInfo, m_sortPipelineLayout);
     }
 
 protected:

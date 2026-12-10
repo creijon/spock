@@ -93,7 +93,7 @@ namespace spock
 
     // Create a graphics pipeline using the provided shaders, vertex inputs, and render pass.
     vk::raii::Pipeline createGraphicsPipeline(
-        vk::raii::Device const &device,
+        Foundry const &foundry,
         std::vector<vk::PipelineShaderStageCreateInfo> const& shaderStagesInfo,
         vk::raii::PipelineLayout const &pipelineLayout,
         vk::raii::RenderPass const &renderPass,
@@ -105,7 +105,7 @@ namespace spock
 
     // Create a compute pipeline from a single compute shader stage.
     vk::raii::Pipeline createComputePipeline(
-        vk::raii::Device const &device,
+        Foundry const &foundry,
         vk::PipelineShaderStageCreateInfo const &shaderStageInfo,
         vk::raii::PipelineLayout const &pipelineLayout);
 

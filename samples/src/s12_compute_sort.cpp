@@ -188,8 +188,8 @@ protected:
             sortStageInfo.pNext = &requiredSubgroupSize;
         }
 
-        m_histogramPipeline = spock::createComputePipeline(m_foundry->device(), histogramStageInfo, m_pipelineLayout);
-        m_sortPipeline = spock::createComputePipeline(m_foundry->device(), sortStageInfo, m_pipelineLayout);
+        m_histogramPipeline = spock::createComputePipeline(*m_foundry, histogramStageInfo, m_pipelineLayout);
+        m_sortPipeline = spock::createComputePipeline(*m_foundry, sortStageInfo, m_pipelineLayout);
     }
 
     void runRadixSort(bool multithreaded)

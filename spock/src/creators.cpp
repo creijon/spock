@@ -3,6 +3,8 @@
 
 #include "spock/creators.h"
 
+#include "spock/foundry.h"
+
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -359,7 +361,7 @@ namespace spock
     // Create a graphics pipeline configured for the given vertex format,
     // shaders, render pass, and optional depth testing.
     vk::raii::Pipeline createGraphicsPipeline(
-        vk::raii::Device const &device,
+        Foundry const &foundry,
         std::vector<vk::PipelineShaderStageCreateInfo> const &shaderStagesInfo,
         vk::raii::PipelineLayout const &pipelineLayout,
         vk::raii::RenderPass const &renderPass,
@@ -431,15 +433,12 @@ namespace spock
             *pipelineLayout,
             *renderPass);
 
-        // TODO: might need to pass in VkPipelineCacheCreateFlagBits at some stage.
-        vk::raii::PipelineCache cache(device, vk::PipelineCacheCreateInfo());
-
-        return vk::raii::Pipeline(device, cache, graphicsPipelineInfo);
+        return vk::raii::Pipeline(foundry.device(), foundry.pipelineCache(), graphicsPipelineInfo);
     }
 
     // Create a compute pipeline from a single compute shader stage and pipeline layout.
     vk::raii::Pipeline createComputePipeline(
-        vk::raii::Device const &device,
+        Foundry const &foundry,
         vk::PipelineShaderStageCreateInfo const &shaderStageInfo,
         vk::raii::PipelineLayout const &pipelineLayout)
     {
@@ -448,10 +447,7 @@ namespace spock
             shaderStageInfo,
             *pipelineLayout);
 
-        // TODO: might need to pass in VkPipelineCacheCreateFlagBits at some stage.
-        vk::raii::PipelineCache cache(device, vk::PipelineCacheCreateInfo());
-
-        return vk::raii::Pipeline(device, cache, computePipelineInfo);
+        return vk::raii::Pipeline(foundry.device(), foundry.pipelineCache(), computePipelineInfo);
     }
 
     vk::raii::Sampler createSampler(

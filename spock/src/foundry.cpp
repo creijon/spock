@@ -134,6 +134,7 @@ namespace spock
             enableTimelineSemaphores(requirements.features, timelineFeatures));
 
         m_device = vk::raii::Device(m_physicalDevice, deviceCreateInfo);
+        m_pipelineCache = vk::raii::PipelineCache(m_device, vk::PipelineCacheCreateInfo());
 
         // Graphics and present are always required, because the Foundry always creates a swapchain.
         vk::CommandPoolCreateInfo poolInfo{

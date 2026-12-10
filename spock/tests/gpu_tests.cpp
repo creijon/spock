@@ -1182,7 +1182,7 @@ void main() { outColor = vec4(1.0); }
     // The color blend state is optional, so pass it through only when given.
     auto createPipeline = [&](auto const &...colorBlend) {
         return spock::createGraphicsPipeline(
-            fixture->foundry->device(),
+            *fixture->foundry,
             shaderStagesInfo,
             pipelineLayout,
             renderPass,
@@ -1209,4 +1209,36 @@ void main() { outColor = vec4(1.0); }
     {
         CHECK(*createPipeline(spock::blendDisabled()) != VK_NULL_HANDLE);
     }
+}
+
+TEST_CASE("createComputePipeline builds pipelines that share the Foundry's pipeline cache", "[gpu]")
+{
+    auto fixture = createGpuFixture();
+    if (!fixture)
+    {
+        SKIP("No usable Vulkan device available in this environment");
+    }
+
+    static const std::string computeSource = R"(
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer Data { uint values[]; } data;
+void main() { data.values[gl_GlobalInvocationID.x] *= 2u; }
+)";
+
+    vk::raii::Device const &device = fixture->foundry->device();
+    vk::raii::ShaderModule computeModule = spock::compileShader(device, vk::ShaderStageFlagBits::eCompute, computeSource);
+    vk::PipelineShaderStageCreateInfo stageInfo({}, vk::ShaderStageFlagBits::eCompute, *computeModule, "main");
+
+    vk::DescriptorSetLayoutBinding binding(0, vk::DescriptorType::eStorageBuffer, 1, vk::ShaderStageFlagBits::eCompute);
+    vk::raii::DescriptorSetLayout setLayout(device, vk::DescriptorSetLayoutCreateInfo({}, binding));
+    vk::raii::PipelineLayout pipelineLayout(device, vk::PipelineLayoutCreateInfo({}, *setLayout));
+
+    REQUIRE(*fixture->foundry->pipelineCache() != VK_NULL_HANDLE);
+
+    vk::raii::Pipeline first = spock::createComputePipeline(*fixture->foundry, stageInfo, pipelineLayout);
+    vk::raii::Pipeline second = spock::createComputePipeline(*fixture->foundry, stageInfo, pipelineLayout);
+
+    CHECK(*first != VK_NULL_HANDLE);
+    CHECK(*second != VK_NULL_HANDLE);
 }

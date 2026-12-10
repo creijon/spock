@@ -281,7 +281,7 @@ protected:
 
         // Finally create the graphics pipeline.
         m_graphicsPipeline = spock::createGraphicsPipeline(
-            m_foundry->device(),
+            *m_foundry,
             shaderStagesInfo,
             m_pipelineLayout,
             m_renderPass,

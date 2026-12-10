@@ -54,7 +54,7 @@ namespace spock
         vk::CompositeAlphaFlagBitsKHR compositeAlpha{vk::CompositeAlphaFlagBitsKHR::eOpaque};
     };
 
-    // Responsible for managing the lifetime of the devices, queues and command pools, and keeping track of the queue families.
+    // Responsible for managing the lifetime of the devices, queues, command pools and pipeline cache, and keeping track of the queue families.
     // Helps to simplify the calling convention for the wrappers, presenter, renderer etc.  But doesn't own them.
     // It lives in the app, next to the renderer.
     // The danger is that it becomes a bit of a god class, so I've kept the functionality to a minimum.
@@ -73,6 +73,9 @@ namespace spock
 
         vk::raii::PhysicalDevice const &physicalDevice() const { return m_physicalDevice; }
         vk::raii::Device const &device() const { return m_device; }
+
+        // One cache for every pipeline built on the device, so pipelines share compiled shader state.
+        vk::raii::PipelineCache const &pipelineCache() const { return m_pipelineCache; }
 
         // For the moment there is always a graphics and present queue, because they are needed for the Presenter.
         vk::raii::CommandPool const &commandPool() const { return m_commandPool; }
@@ -128,6 +131,7 @@ namespace spock
     private:
         vk::raii::PhysicalDevice m_physicalDevice{nullptr};
         vk::raii::Device m_device{nullptr};
+        vk::raii::PipelineCache m_pipelineCache{nullptr};
 
         vk::raii::CommandPool m_commandPool{nullptr};
         vk::raii::CommandPool m_computeCommandPool{nullptr};
