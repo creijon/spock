@@ -217,13 +217,13 @@ public:
             foundry,
             vertices.size() * sizeof(SphereVertex),
             vk::BufferUsageFlagBits::eVertexBuffer);
-        spock::copyToDevice(m_vertexBuffer.deviceMemory(), vertices.data(), vertices.size());
+        m_vertexBuffer.upload(vertices.data(), vertices.size());
 
         m_indexBuffer = spock::BufferWrapper(
             foundry,
             indices.size() * sizeof(uint32_t),
             vk::BufferUsageFlagBits::eIndexBuffer);
-        spock::copyToDevice(m_indexBuffer.deviceMemory(), indices.data(), indices.size());
+        m_indexBuffer.upload(indices.data(), indices.size());
 
         m_cubemap = spock::Loader::cubemap(
             foundry,

@@ -477,6 +477,80 @@ TEST_CASE("BufferWrapper uploads through an existing persistent mapping", "[gpu]
     buffer.unmap();
 }
 
+TEST_CASE("BufferWrapper uploads a count of elements from a pointer, stride bytes apart", "[gpu]")
+{
+    auto fixture = createGpuFixture();
+    if (!fixture)
+    {
+        SKIP("No usable Vulkan device available in this environment");
+    }
+
+    static uint32_t const written[] = {3, 5, 8};
+    spock::BufferWrapper buffer(fixture->foundry, 6 * sizeof(uint32_t), vk::BufferUsageFlagBits::eStorageBuffer);
+
+    SECTION("mapped just for the upload")
+    {
+        buffer.upload(written, 3, 2 * sizeof(uint32_t));
+    }
+    SECTION("through a persistent mapping")
+    {
+        REQUIRE(buffer.map() != nullptr);
+        buffer.upload(written, 3, 2 * sizeof(uint32_t));
+    }
+
+    auto const *mapped = static_cast<uint32_t const *>(buffer.map());
+    CHECK(mapped[0] == 3);
+    CHECK(mapped[2] == 5);
+    CHECK(mapped[4] == 8);
+    buffer.unmap();
+}
+
+TEST_CASE("BufferWrapper uploads to device local memory through a staging buffer", "[gpu]")
+{
+    auto fixture = createGpuFixture();
+    if (!fixture)
+    {
+        SKIP("No usable Vulkan device available in this environment");
+    }
+
+    std::vector<uint32_t> written{2, 4, 6, 8, 10};
+    vk::DeviceSize const size = written.size() * sizeof(uint32_t);
+
+    spock::BufferWrapper deviceLocal(
+        fixture->foundry,
+        size,
+        vk::BufferUsageFlagBits::eTransferSrc | vk::BufferUsageFlagBits::eTransferDst,
+        vk::MemoryPropertyFlagBits::eDeviceLocal);
+    deviceLocal.upload(fixture->foundry, written);
+
+    spock::BufferWrapper readBack(fixture->foundry, size, vk::BufferUsageFlagBits::eTransferDst);
+    fixture->foundry->submit(
+        [&](vk::CommandBuffer const &commandBuffer)
+        {
+            // The upload's copy was an earlier submission on the same queue.
+            commandBuffer.pipelineBarrier(
+                vk::PipelineStageFlagBits::eTransfer,
+                vk::PipelineStageFlagBits::eTransfer,
+                {},
+                vk::MemoryBarrier(vk::AccessFlagBits::eTransferWrite, vk::AccessFlagBits::eTransferRead),
+                nullptr,
+                nullptr);
+            commandBuffer.copyBuffer(*deviceLocal.buffer(), *readBack.buffer(), vk::BufferCopy(0, 0, size));
+            commandBuffer.pipelineBarrier(
+                vk::PipelineStageFlagBits::eTransfer,
+                vk::PipelineStageFlagBits::eHost,
+                {},
+                vk::MemoryBarrier(vk::AccessFlagBits::eTransferWrite, vk::AccessFlagBits::eHostRead),
+                nullptr,
+                nullptr);
+        });
+
+    std::vector<uint32_t> result(written.size());
+    std::memcpy(result.data(), readBack.map(), size);
+    readBack.unmap();
+    CHECK(result == written);
+}
+
 TEST_CASE("BufferWrapper uploads to host visible memory that need not be coherent", "[gpu]")
 {
     auto fixture = createGpuFixture();

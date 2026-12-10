@@ -237,7 +237,7 @@ namespace spock
                 }
             }
         }
-        assert(pickedFormat.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear);
+        // If the surface offers none of the requested formats in sRGB nonlinear, its first format is used.
         return pickedFormat;
     }
 

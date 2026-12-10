@@ -229,7 +229,7 @@ protected:
             m_foundry,
             QUAD_VERTEX_BUFFER_SIZE,
             vk::BufferUsageFlagBits::eVertexBuffer);
-        spock::copyToDevice(m_vertexBuffer.deviceMemory(), QUAD_VERTEX_DATA, QUAD_VERTEX_COUNT);
+        m_vertexBuffer.upload(QUAD_VERTEX_DATA, QUAD_VERTEX_COUNT);
 
         // Each frame has one set of each kind.
         m_descriptorPool = spock::createDescriptorPool(

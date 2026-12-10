@@ -190,17 +190,17 @@ public:
             foundry,
             vertices.size() * sizeof(SphereVertex),
             vk::BufferUsageFlagBits::eVertexBuffer);
-        spock::copyToDevice(m_vertexBuffer.deviceMemory(), vertices.data(), vertices.size());
+        m_vertexBuffer.upload(vertices.data(), vertices.size());
 
         m_indexBuffer = spock::BufferWrapper(
             foundry,
             indices.size() * sizeof(uint32_t),
             vk::BufferUsageFlagBits::eIndexBuffer);
-        spock::copyToDevice(m_indexBuffer.deviceMemory(), indices.data(), indices.size());
+        m_indexBuffer.upload(indices.data(), indices.size());
 
         const auto coefficients = loadSphericalHarmonics();
         m_coefficients = spock::BufferWrapper(foundry, sizeof(coefficients), vk::BufferUsageFlagBits::eUniformBuffer);
-        spock::copyToDevice(m_coefficients.deviceMemory(), coefficients.data(), coefficients.size());
+        m_coefficients.upload(coefficients.data(), coefficients.size());
 
         m_descriptorSetLayout = spock::createDescriptorSetLayout(
             foundry->device(),

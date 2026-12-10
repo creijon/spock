@@ -56,7 +56,8 @@ namespace spock
         queue.waitIdle();
     }
 
-    // Choose a surface format from the available list, preferring SRGB color space.
+    // Choose a surface format from the available list, preferring SRGB color space. Falls back to the
+    // first format when none of the preferred ones is offered in sRGB nonlinear.
     vk::SurfaceFormatKHR pickSurfaceFormat(
         std::vector<vk::SurfaceFormatKHR> const &formats);
 
@@ -115,29 +116,6 @@ namespace spock
                 deviceData += stride;
             }
         }
-    }
-
-    // Map deviceMemory, copy count elements into it stride bytes apart, then unmap it.
-    // Vulkan doesn't allow the memory to be mapped already, so for a BufferWrapper that
-    // may have been mapped with map(), use BufferWrapper::upload() instead.
-    template <typename T>
-    void copyToDevice(
-        vk::raii::DeviceMemory const &deviceMemory,
-        T const *pData,
-        size_t count,
-        vk::DeviceSize stride = sizeof(T))
-    {
-        copyToMapped(deviceMemory.mapMemory(0, count * stride), pData, count, stride);
-        deviceMemory.unmapMemory();
-    }
-
-    // Copy a single value into device memory.
-    template <typename T>
-    void copyToDevice(
-        vk::raii::DeviceMemory const &deviceMemory,
-        T const &data)
-    {
-        copyToDevice<T>(deviceMemory, &data, 1);
     }
 
     template <typename T>

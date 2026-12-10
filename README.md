@@ -106,7 +106,7 @@ Each iteration of `App::run()` does the following:
 | `creators.h` | Free functions that build Vulkan objects with sensible defaults: `createInstance`, `createRenderPass`, `createGraphicsPipeline`, `createComputePipeline`, `createDescriptorSetLayout`, `createDescriptorPool`, `createFramebuffers`, `createSampler`, `updateDescriptorSets`. |
 | `assets.h` | `loadAsset`, which reads a whole asset into memory, and `assetDirectory`, which defaults to an `assets` folder next to the executable. |
 | `shaders.h` | `compileShader` (GLSL source to SPIR-V via glslang at runtime) and `loadShader` (from an asset). |
-| `helpers.h` | Low-level helpers: `oneTimeSubmit`, `setImageLayout`, `allocateDeviceMemory`, `copyToDevice`, `pushConstants`, surface format and present mode selection. |
+| `helpers.h` | Low-level helpers: `oneTimeSubmit`, `setImageLayout`, `allocateDeviceMemory`, `pushConstants`, surface format and present mode selection. |
 | `math.h` | GLM configuration plus `Transform` (quaternion, translation, uniform scale), `f16` and random helpers. |
 | `camera.h` | `OrbitCamera` and a `viewProjMatrix` convenience function. |
 | `utils.h` | `checked_cast`, logging and `executableDirectory`. |

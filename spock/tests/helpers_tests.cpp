@@ -166,6 +166,18 @@ TEST_CASE("pickSurfaceFormat falls back to the first entry when none of the pref
     CHECK(picked.format == vk::Format::eA2R10G10B10UnormPack32);
 }
 
+TEST_CASE("pickSurfaceFormat falls back to the first entry even when it is not in sRGB nonlinear", "[helpers]")
+{
+    std::vector<vk::SurfaceFormatKHR> formats{
+        {vk::Format::eR16G16B16A16Sfloat, vk::ColorSpaceKHR::eExtendedSrgbLinearEXT},
+        {vk::Format::eA2B10G10R10UnormPack32, vk::ColorSpaceKHR::eHdr10St2084EXT}};
+
+    vk::SurfaceFormatKHR picked = spock::pickSurfaceFormat(formats);
+
+    CHECK(picked.format == vk::Format::eR16G16B16A16Sfloat);
+    CHECK(picked.colorSpace == vk::ColorSpaceKHR::eExtendedSrgbLinearEXT);
+}
+
 TEST_CASE("pickPresentMode returns the first preferred mode the surface supports", "[helpers]")
 {
     std::vector<vk::PresentModeKHR> supported{vk::PresentModeKHR::eFifo, vk::PresentModeKHR::eImmediate, vk::PresentModeKHR::eMailbox};

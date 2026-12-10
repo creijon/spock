@@ -156,7 +156,7 @@ public:
             foundry,
             CUBE_VERTEX_BUFFER_SIZE,
             vk::BufferUsageFlagBits::eVertexBuffer);
-        spock::copyToDevice(m_vertexBuffer.deviceMemory(), CUBE_VERTEX_DATA, CUBE_VERTEX_COUNT);
+        m_vertexBuffer.upload(CUBE_VERTEX_DATA, CUBE_VERTEX_COUNT);
 
         createPipeline();
     }

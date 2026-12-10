@@ -42,6 +42,9 @@ namespace spock
 
     // Create a simple render pass that supports color and optional depth attachments.
     // loadOp applies to the color attachment only; depth is always cleared and discarded.
+    // colorInitialLayout is the layout the color image is in when the pass begins. It may stay eUndefined
+    // unless loadOp is eLoad, which keeps the contents and so needs the real layout; leaving it eUndefined
+    // with eLoad throws std::invalid_argument.
     vk::raii::RenderPass createRenderPass(
         vk::raii::Device const &device,
         vk::Format colorFormat,

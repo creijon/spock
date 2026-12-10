@@ -10,6 +10,7 @@
 #include <cassert>
 #include <cstring>
 #include <numeric>
+#include <stdexcept>
 #include <utility>
 
 namespace spock

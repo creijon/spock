@@ -100,12 +100,12 @@ CubemapWrapper Loader::cubemap(
         foundry,
         faceBytes * CUBEMAP_FACE_COUNT,
         vk::BufferUsageFlagBits::eTransferSrc);
-    uint8_t *staging = static_cast<uint8_t *>(stagingBuffer.deviceMemory().mapMemory(0, faceBytes * CUBEMAP_FACE_COUNT));
+    uint8_t *staging = static_cast<uint8_t *>(stagingBuffer.map());
     for (uint32_t i = 0; i < CUBEMAP_FACE_COUNT; ++i)
     {
         std::memcpy(staging + i * faceBytes, facePixels[i].get(), faceBytes);
     }
-    stagingBuffer.deviceMemory().unmapMemory();
+    stagingBuffer.flush();
 
     CubemapWrapper cubemap;
     cubemap.image = ImageWrapper(

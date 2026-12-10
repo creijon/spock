@@ -306,7 +306,7 @@ public:
             m_foundry,
             QUAD_VERTEX_COUNT * sizeof(QuadVertex),
             vk::BufferUsageFlagBits::eVertexBuffer);
-        spock::copyToDevice(m_quadBuffer.deviceMemory(), quadCorners, QUAD_VERTEX_COUNT);
+        m_quadBuffer.upload(quadCorners, QUAD_VERTEX_COUNT);
 
         createPipeline();
         createComputePipelines();

@@ -91,6 +91,8 @@ namespace spock
         // must be maintained until after the swapchain is destroyed.
         FoundryPtr m_foundry;
 
+        // Presentation waits on these, and that wait only counts as finished once the swapchain is gone,
+        // so they are declared before it and destroyed after it.
         std::vector<vk::raii::Semaphore> m_renderSemaphores;
 
         // Order is important for swapchain and imageview destruction.

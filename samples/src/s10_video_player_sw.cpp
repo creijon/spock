@@ -268,7 +268,7 @@ public:
             foundry,
             QUAD_VERTEX_BUFFER_SIZE,
             vk::BufferUsageFlagBits::eVertexBuffer);
-        spock::copyToDevice(m_vertexBuffer.deviceMemory(), QUAD_VERTEX_DATA, QUAD_VERTEX_COUNT);
+        m_vertexBuffer.upload(QUAD_VERTEX_DATA, QUAD_VERTEX_COUNT);
 
         m_sampler = spock::createSampler(
             foundry->device(),

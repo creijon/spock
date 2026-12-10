@@ -196,7 +196,7 @@ public:
             foundry,
             QUAD_VERTEX_BUFFER_SIZE,
             vk::BufferUsageFlagBits::eVertexBuffer);
-        spock::copyToDevice(m_vertexBuffer.deviceMemory(), QUAD_VERTICES, QUAD_VERTEX_COUNT);
+        m_vertexBuffer.upload(QUAD_VERTICES, QUAD_VERTEX_COUNT);
 
         // Create instance buffer
         auto instances = createSpriteGrid();
@@ -205,7 +205,7 @@ public:
             foundry,
             instances.size() * sizeof(SpriteInstance),
             vk::BufferUsageFlagBits::eVertexBuffer);
-        spock::copyToDevice(m_instanceBuffer.deviceMemory(), instances.data(), instances.size());
+        m_instanceBuffer.upload(instances.data(), instances.size());
 
         createPipeline();
     }

@@ -93,10 +93,7 @@ public:
             m_foundry,
             SHADERLAB_VERTEX_BUFFER_SIZE,
             vk::BufferUsageFlagBits::eVertexBuffer);
-        spock::copyToDevice(
-            m_vertexBuffer.deviceMemory(),
-            SHADERLAB_VERTEX_DATA,
-            SHADERLAB_VERTEX_COUNT);
+        m_vertexBuffer.upload(SHADERLAB_VERTEX_DATA, SHADERLAB_VERTEX_COUNT);
     }
 
     void createPipeline(vk::ShaderStageFlags shaderStages = vk::ShaderStageFlagBits::eAllGraphics)

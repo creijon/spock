@@ -148,22 +148,32 @@ namespace spock
                 });
         }
 
+        // Copy count elements, stride bytes apart (default: packed), to the start of the buffer.
         template <typename DataType>
         void upload(
-            std::vector<DataType> const &data,
+            DataType const *data,
+            size_t count,
             size_t stride = 0) const
         {
             assert(m_propertyFlags & vk::MemoryPropertyFlagBits::eHostVisible);
 
             size_t elementSize = stride ? stride : sizeof(DataType);
             assert(sizeof(DataType) <= elementSize);
-            assert(data.size() * elementSize <= m_size);
+            assert(count * elementSize <= m_size);
 
             withMappedMemory(
-                data.size() * elementSize,
+                count * elementSize,
                 [&](void *mapped) {
-                    copyToMapped(mapped, data.data(), data.size(), elementSize);
+                    copyToMapped(mapped, data, count, elementSize);
                 });
+        }
+
+        template <typename DataType>
+        void upload(
+            std::vector<DataType> const &data,
+            size_t stride = 0) const
+        {
+            upload(data.data(), data.size(), stride);
         }
 
         template <typename DataType>
@@ -191,7 +201,7 @@ namespace spock
                 foundry,
                 dataSize,
                 vk::BufferUsageFlagBits::eTransferSrc);
-            copyToDevice(stagingBuffer.m_deviceMemory, data.data(), data.size(), sizeof(DataType));
+            stagingBuffer.upload(data);
 
             oneTimeSubmit(
                 foundry->device(),
@@ -204,7 +214,9 @@ namespace spock
 
     protected:
         // Vulkan doesn't allow memory to be mapped twice, so write through the mapping from map()
-        // if there is one, and otherwise map the first `size` bytes just for the duration of `write`.
+        // if there is one, and otherwise map the memory just for the duration of `write`, which must stay
+        // within the first `size` bytes. The write is flushed when the memory isn't host coherent; the whole
+        // allocation is mapped so that the flush, which covers it all, stays inside the mapping.
         template <typename WriteFunc>
         void withMappedMemory(
             [[maybe_unused]] vk::DeviceSize size,
@@ -347,9 +359,8 @@ namespace spock
         {
             if (m_needsStaging)
             {
-                void *data = m_stagingBuffer.deviceMemory().mapMemory(0, m_stagingBuffer.buffer().getMemoryRequirements().size);
-                imageGenerator(data, m_extent);
-                m_stagingBuffer.deviceMemory().unmapMemory();
+                imageGenerator(m_stagingBuffer.map(), m_extent);
+                m_stagingBuffer.flush();
 
                 // Since we're going to blit to the texture image, set its layout to eTransferDstOptimal
                 setImageLayout(
