@@ -1,0 +1,186 @@
+// Copyright (c) 2026 Jon Creighton
+// SPDX-License-Identifier: MIT
+
+// Writes each splat's view-space depth as a sort key, with the splat's index as its value.
+
+#version 460
+
+#include "Splat.h"
+
+layout (local_size_x = 256) in;
+
+layout (push_constant, std430) uniform PushConstants
+{
+    mat4 view;
+    uint splatCount;
+} pc;
+
+layout (std430, binding = 0) readonly buffer SplatPositions
+{
+    vec4 positions[];
+};
+
+layout (std430, binding = 1) readonly buffer SplatInstances
+{
+	SplatData instances[];
+};
+
+layout (std430, binding = 2) writeonly buffer Keys
+{
+    float keys[];
+};
+
+layout (std430, binding = 3) writeonly buffer Values
+{
+    uint values[];
+};
+
+struct Projection
+{
+	vec2 axis1;
+	vec2 axis2;
+	half3 color;
+	half opacity;	
+};
+
+layout (std430, binding = 4) writeonly buffer Projections
+{
+	Projection projections[];
+};
+
+vec3 halfToVec3(float16_t v[3])
+{
+    return vec3(float(v[0]), float(v[1]), float(v[2]));
+}
+
+vec4 halfToVec4(float16_t v[4])
+{
+    return vec4(float(v[0]), float(v[1]), float(v[2]), float(v[3]));
+}
+
+mat3 quatToMat3(vec4 q)
+{
+    // Quaternion is stored in XYZW format.
+    return mat3(
+        1.0 - 2.0 * q.y * q.y - 2.0 * q.z * q.z,
+        2.0 * q.x * q.y + 2.0 * q.w * q.z,
+        2.0 * q.x * q.z - 2.0 * q.w * q.y,
+        2.0 * q.x * q.y - 2.0 * q.w * q.z,
+        1.0 - 2.0 * q.x * q.x - 2.0 * q.z * q.z,
+        2.0 * q.y * q.z + 2.0 * q.w * q.x,
+        2.0 * q.x * q.z + 2.0 * q.w * q.y,
+        2.0 * q.y * q.z - 2.0 * q.w * q.x,
+        1.0 - 2.0 * q.x * q.x - 2.0 * q.y * q.y);
+}
+
+// Constants
+const float SH_C0 = 0.28209479177387814;
+const float SH_C1 = 0.4886025119029199;
+const float SH_C2_0 = 1.0925484305920792;
+const float SH_C2_1 = -1.0925484305920792;
+const float SH_C2_2 = 0.31539156525252005;
+const float SH_C2_3 = -1.0925484305920792;
+const float SH_C2_4 = 0.5462742152960396;
+const float SH_C3_0 = -0.5900435899266435;
+const float SH_C3_1 = 2.890611442640554;
+const float SH_C3_2 = -0.4570457994644658;
+const float SH_C3_3 = 0.3731763325901154;
+const float SH_C3_4 = -0.4570457994644658;
+const float SH_C3_5 = 1.445305721320277;
+const float SH_C3_6 = -0.5900435899266435;
+
+vec3 sphericalHarmonicsToRgb(vec3 viewVec, SplatInstance s)
+{
+    float x = viewVec.x;
+    float y = viewVec.y;
+    float z = viewVec.z;
+
+    vec3 rgb = SH_C0 * halfToVec3(s.sh0);
+
+    rgb += -SH_C1 * y * halfToVec3(s.sh1[0]);
+    rgb += SH_C1 * z * halfToVec3(s.sh1[1]);
+    rgb += -SH_C1 * x * halfToVec3(s.sh1[2]);
+
+    rgb += SH_C2_0 * x * y * halfToVec3(s.sh2[0]);
+    rgb += SH_C2_1 * y * z * halfToVec3(s.sh2[1]);
+    rgb += SH_C2_2 * (2.0 * z * z - x * x - y * y) * halfToVec3(s.sh2[2]);
+    rgb += SH_C2_3 * x * z * halfToVec3(s.sh2[3]);
+    rgb += SH_C2_4 * (x * x - y * y) * halfToVec3(s.sh2[4]);
+
+    rgb += SH_C3_0 * y * (3.0 * x * x - y * y) * halfToVec3(s.sh3[0]);
+    rgb += SH_C3_1 * x * y * z * halfToVec3(s.sh3[1]);
+    rgb += SH_C3_2 * y * (4.0 * z * z - x * x - y * y) * halfToVec3(s.sh3[2]);
+    rgb += SH_C3_3 * z * (2.0 * z * z - 3.0 * x * x - 3.0 * y * y) * halfToVec3(s.sh3[3]);
+    rgb += SH_C3_4 * x * (4.0 * z * z - x * x - y * y) * halfToVec3(s.sh3[4]);
+    rgb += SH_C3_5 * z * (x * x - y * y) * halfToVec3(s.sh3[5]);
+    rgb += SH_C3_6 * x * (x * x - 3.0 * y * y) * halfToVec3(s.sh3[6]);
+
+    return clamp(rgb + vec3(0.5), 0.0, 1.0);
+}
+
+mat3 projectCovariance(vec3 centreView, vec4 rotation, vec3 scale)
+{
+    // Covariance
+    vec3 sigma = exp(scale);
+    mat3 rotationMatrix = quatToMat3(rotation);
+    mat3 scaleMatrix = mat3(
+        sigma.x, 0.0, 0.0,
+        0.0, sigma.y, 0.0,
+        0.0, 0.0, sigma.z);
+    mat3 rs = rotationMatrix * scaleMatrix;
+
+    // Project covariance
+    float focalX = fc.proj[0][0] * fc.viewport.x * 0.5;
+    float focalY = fc.proj[1][1] * fc.viewport.y * 0.5;
+    float z = centreView.z;
+
+    mat3 jacobian = mat3(
+        -focalX / z, 0.0, 0.0,
+        0.0, -focalY / z, 0.0,
+        focalX * centreView.x / (z * z), focalY * centreView.y / (z * z), 0.0);
+
+    mat3 viewLinear = mat3(fc.view);
+    mat3 transform = jacobian * viewLinear * rs;
+    return transform * transpose(transform);
+}
+
+void main()
+{
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= pc.splatCount)
+    {
+        return;
+    }
+
+    SplatInstance s = splatBuffer.splats[index];
+  
+    vec3 pos = floatToVec3(s.position);
+    vec3 centreView = vec3(pc.view * vec4(pos, 1.0));
+
+    mat3 covariance2D = projectCovariance(centreView, halfToVec4(s.rotation), halfToVec3(s.scale));
+
+    float a = covariance2D[0][0] + 0.3;
+    float b = covariance2D[1][0];
+    float d = covariance2D[1][1] + 0.3;
+
+    float determinant = a * d - b * b;
+    float mid = 0.5 * (a + d);
+    float radius = sqrt(max(mid * mid - determinant, 0.0));
+    float lambda1 = max(mid + radius, 0.01);
+    float lambda2 = max(mid - radius, 0.01);
+
+    vec2 axisDirection1 =
+        abs(b) > 0.00001 ? normalize(vec2(b, lambda1 - a))
+                         : (a >= d ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+    vec2 axisDirection2 = vec2(-axisDirection1.y, axisDirection1.x);
+
+	// Write out the projected splat, color and opacity
+    projections[index].axis1 = SPLAT_EXTENT * sqrt(lambda1) * axisDirection1;
+    projections[index].axis2 = SPLAT_EXTENT * sqrt(lambda2) * axisDirection2;
+    projections[index].color = sphericalHarmonicsToRgb(viewVec, s);
+    projections[index].opacity = 1.0 / (1.0 + exp(-s.opacity));
+
+    // View-space z is negative in front of the camera, so an ascending sort draws back to front.
+    keys[index] = (pc.view * positions[index]).z;
+    values[index] = index;
+}

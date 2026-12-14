@@ -45,8 +45,8 @@ layout (std430, binding = 1) readonly buffer SplatBuffer
 
 // Vertex Bindings
 layout(location = 0) in vec2 inVertPos;
-layout(location = 1) in float inSplatZDist;
-layout(location = 2) in uint inSplatIndex;
+layout(location = 1) in uint inSplatIndex;
+layout(location = 2) in float inSplatZDist;
 
 layout (location = 0) out vec2 outCoord;
 layout (location = 1) out vec3 outColor;
@@ -158,9 +158,10 @@ void main()
     SplatInstance s = splatBuffer.splats[inSplatIndex];
   
     vec3 pos = floatToVec3(s.position);
+    vec3 centreView = vec3(fc.view * vec4(pos, 1.0));
+
     vec4 centreClip = fc.proj * fc.view * vec4(pos, 1.0);
     vec3 ndc = centreClip.xyz / centreClip.w;
-    vec3 centreView = vec3(fc.view * vec4(pos, 1.0));
     vec3 viewVec = normalize(pos - fc.cameraPos.xyz);
 
     outCoord = inVertPos;
@@ -194,11 +195,13 @@ void main()
     vec2 axis1 = SPLAT_EXTENT * sqrt(lambda1) * axisDirection1;
     vec2 axis2 = SPLAT_EXTENT * sqrt(lambda2) * axisDirection2;
 
-    vec2 pixelOffset = inVertPos.x * axis1 + inVertPos.y * axis2;
-    vec2 ndcOffset = pixelOffset / (fc.viewport.xy * 0.5);
-
     outColor = sphericalHarmonicsToRgb(viewVec, s);
     outOpacity = 1.0 / (1.0 + exp(-s.opacity));
+
+
+	// Offset the quad corners.
+    vec2 pixelOffset = inVertPos.x * axis1 + inVertPos.y * axis2;
+    vec2 ndcOffset = pixelOffset / (fc.viewport.xy * 0.5);
 
     gl_Position = vec4(ndc.xy + ndcOffset, ndc.z, 1.0);
 }

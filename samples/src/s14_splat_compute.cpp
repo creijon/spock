@@ -339,9 +339,7 @@ public:
 
             spock::VertexFormat vertexFormat;
             vertexFormat.addAttributes({ {vk::Format::eR32G32Sfloat, 0} }, sizeof(QuadVertex));
-            // The sorted depths and splat indices, one of each per instance.
-            vertexFormat.addAttributes({ {vk::Format::eR32Sfloat, 0} }, sizeof(float), 1, vk::VertexInputRate::eInstance);
-            vertexFormat.addAttributes({ {vk::Format::eR32Uint, 0} }, sizeof(uint32_t), 2, vk::VertexInputRate::eInstance);
+            vertexFormat.addAttributes({ {vk::Format::eR32Uint, 0} }, sizeof(uint32_t), 1, vk::VertexInputRate::eInstance);
 
             m_graphicsPipeline = spock::createGraphicsPipeline(
                 *m_foundry,
@@ -457,7 +455,7 @@ protected:
         // Bind the pipeline, and the quad and sorted splats as vertex buffers.
         commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, m_graphicsPipeline);
         commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, m_pipelineLayout, 0, {frameData.descriptorSet}, nullptr);
-        commandBuffer.bindVertexBuffers(0, { m_quadBuffer.buffer(), frameData.keysA.buffer(), frameData.valuesA.buffer() }, { 0, 0, 0 });
+        commandBuffer.bindVertexBuffers(0, { m_quadBuffer.buffer(), frameData.valuesA.buffer() }, { 0, 0 });
 
         commandBuffer.draw(QUAD_VERTEX_COUNT, m_splatCount, 0, 0);
     }

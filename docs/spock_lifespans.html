@@ -458,11 +458,11 @@
           <text x="34" y="474" class="lbl">Foundry</text>
           <text x="966" y="474" text-anchor="end" class="sub">shared by all of them through FoundryPtr</text>
           <g class="ls-device">
-            <rect x="34" y="488" width="237" height="20" rx="4" class="chip"/>
-            <text x="44" y="502" class="in">device · queues · command pools</text>
+            <rect x="34" y="488" width="349" height="20" rx="4" class="chip"/>
+            <text x="44" y="502" class="in">device · queues · command pools · pipeline cache</text>
             <text x="966" y="502" text-anchor="end" class="tag">device</text>
           </g>
-          <text x="300" y="502" class="sub">createSwapchain() · submit()</text>
+          <text x="412" y="502" class="sub">createSwapchain() · submit()</text>
         </svg>
       </div>
       <figcaption>Colours show which lifespan each member belongs to. Each class owns one lifespan: the Conductor the frames in flight, the Renderer the scene, and the Presenter a single swapchain with its per-image semaphores, so a resize replaces the whole Presenter. The Conductor declares the renderer, the Presenter and the frame pool in that order, so the frames are destroyed first and the renderer last.</figcaption>
@@ -472,7 +472,7 @@
       <ul>
         <li><b>The render pass is in the Renderer.</b> It depends only on the colour and depth formats, so the Renderer builds it once, and pipelines can still be built while there's no surface.</li>
         <li><b>The frame pool is in the Conductor.</b> It survives resizes and lost surfaces, because no <code>FrameState</code> subclass holds anything sized to the swapchain (s13's per-frame image is a fixed 512×512), so only a scene change needs new frames. The frames are destroyed before the renderer, so they can hold descriptor sets from the renderer's pool.</li>
-        <li><b>The Presenter lives as long as its swapchain.</b> It's replaced rather than rebuilt: its constructor builds the swapchain and everything sized to it, and its destructor frees them.</li>
+        <li><b>The Presenter lives as long as its swapchain.</b> It's replaced rather than rebuilt: its constructor builds the swapchain and everything sized to it, and its destructor frees them. Its render-finished semaphores are declared before the swapchain, so they're destroyed after it, because a present's wait on them only counts as finished once the swapchain is gone.</li>
         <li><b>The Conductor does the submit.</b> The timeline that frees a frame belongs with the pool, so the Presenter only hands over its acquire wait and render-finished signal, through <code>acquireWait()</code> and <code>renderSignal()</code>, and presents.</li>
       </ul>
     </div>
@@ -742,7 +742,8 @@
         <li><b>The wait.</b> Before lending a slot out, the host waits for the slot's <code>timeline</code> to reach <code>timelineValue</code>. A slot that has never been submitted is at 0, so it doesn't wait. If the GPU doesn't get there within 5 seconds, the pool throws <code>std::runtime_error</code> instead of hanging.</li>
         <li><b>The value only moves with a submission.</b> <code>Conductor::submit()</code> signals <code>timelineValue + 1</code>, and increments <code>timelineValue</code> only after the queue has accepted the submission, so a failed submit leaves nothing to wait for. If no image is acquired (<code>eErrorOutOfDateKHR</code> after a resize, or a timeout), nothing is submitted and the value doesn't change. If recording throws, <code>abandonFrame()</code> submits no commands but still waits on the acquire semaphore and signals the timeline.</li>
         <li><b>Why the acquire semaphore can belong to the slot.</b> Only the slot's own submission waits on it, and that submission signals the slot's timeline. So by the time the pool's wait returns, the semaphore has been consumed and is free for the next <code>acquireNextImage()</code>. The render-finished semaphore has no such guarantee, so it belongs to the image instead (Fig. 2).</li>
-        <li><b>What subclasses add.</b> Anything that's written every frame needs one copy per slot. s04 keeps a vertex buffer of debug lines. s09 keeps a uniform buffer, a sort buffer and a descriptor set, allocated on first use. s13 keeps a compute command buffer, an image, descriptor sets and a compute timeline, which joins the graphics submit through <code>extraWaitSemaphores</code>.</li>
+        <li><b>What subclasses add.</b> Anything that's written every frame needs one copy per slot. s04 keeps a vertex buffer of debug lines. s09 keeps a uniform buffer, a sort buffer and a descriptor set, allocated on first use. s13 keeps a compute command buffer, an image, descriptor sets and a compute timeline, which joins the graphics submit through <code>extraWaitSemaphores</code>. s14 keeps a uniform buffer, the GPU sort's key, value and histogram buffers, and their descriptor sets.</li>
+        <li><b>Per-slot data outside the frames.</b> The pool sets each <code>FrameState</code>'s <code>frameIndex</code> to its slot, so an object that lives longer than the frames can keep one copy per slot too. s14's Renderer owns a <code>Profiler</code>, which keeps one query pool with a range of timestamp queries for each slot. <code>beginFrame()</code> reads the slot's results from its last use without blocking, because the slot's timeline wait has already finished that work, and then resets the range for this frame.</li>
         <li><b>Destruction.</b> The pool's destructor waits for the device to be idle before the frames are destroyed. The Conductor declares the pool last, so it's destroyed before the Presenter and the Renderer.</li>
       </ul>
     </div>
@@ -920,6 +921,14 @@
         <li><b><code>0a73c2e</code> (26 Nov).</b> The submit moved from the Presenter to the Controller, which takes <code>acquireWait()</code> and <code>renderSignal()</code> from the Presenter.</li>
         <li><b><code>910eb02</code> (30 Nov).</b> Android support, with the window's lifecycle driving <code>releaseSurface()</code> and <code>setSurface()</code>.</li>
       </ul>
+      <h3>3–10 Dec: profiling</h3>
+      <ul>
+        <li><b><code>d06b4f4</code> (3 Dec), <code>52d552d</code> (8 Dec).</b> <code>Controller</code> renamed <code>Governor</code>, then <code>Conductor</code>.</li>
+        <li><b><code>811a9c3</code> (4 Dec).</b> s14 sorts the splats on the GPU. Its <code>FrameState</code> holds the sort's buffers, sized to the splat count like s09's, so only a new scene ends its frames.</li>
+        <li><b><code>18f7cec</code>, <code>66e901b</code>, <code>ed58560</code> (8 Dec).</b> The <code>Profiler</code> times GPU work with a range of timestamp queries for each frame slot, and each <code>FrameState</code> now knows its slot through <code>frameIndex</code>.</li>
+        <li><b><code>ab113fd</code>, <code>88471c0</code> (8 Dec).</b> s14 tried a separate compute queue, then went back to the graphics queue.</li>
+        <li><b><code>3460d69</code> (10 Dec).</b> The Foundry keeps one pipeline cache for every pipeline built on the device (t017).</li>
+      </ul>
     </div>
   </section>
 
@@ -962,7 +971,7 @@
     </div>
   </section>
 
-  <footer>Drawn from <code>app.cpp</code>, <code>conductor.cpp</code>, <code>presenter.cpp</code>, <code>frame_state.cpp</code>, <code>renderer.cpp</code> and <code>helpers.cpp</code>, samples s04, s09 and s13, commit <code>d516f67</code>, the Vulkan-Hpp sample <code>15_DrawCube</code>, and the git history.</footer>
+  <footer>Drawn from <code>app.cpp</code>, <code>conductor.cpp</code>, <code>foundry.cpp</code>, <code>presenter.cpp</code>, <code>frame_state.cpp</code>, <code>profiler.cpp</code>, <code>renderer.cpp</code> and <code>helpers.cpp</code>, samples s04, s09, s13 and s14, commit <code>d516f67</code>, the Vulkan-Hpp sample <code>15_DrawCube</code>, and the git history.</footer>
 </div>
 
 </body></html>

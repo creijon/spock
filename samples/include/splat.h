@@ -44,7 +44,15 @@ struct SplatInstance
     float16_t sh1[SH_DEGREE1_COUNT][3];
     float16_t sh2[SH_DEGREE2_COUNT][3];
     float16_t sh3[SH_DEGREE3_COUNT][3];
-    float16_t padding;
-}; // 12 + 8 + 6 + 2 + 16 * 6 + 2 = 126 bytes, padded to 128 for the float alignment
+    uint padding;
+}; // 12 + 8 + 6 + 2 + 16 * 6 = 124 bytes, padded to 128 for the float alignment
+
+struct SplatProjection
+{
+	float16_t axis1[2];
+	float16_t axis2[2];
+	float16_t color[3];
+	float16_t opacity;	
+};
 
 #endif // SPOCK_SPLAT_H_INCLUDED

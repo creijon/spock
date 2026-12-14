@@ -60,13 +60,13 @@ struct SortingEntry
     static spock::VertexFormat::Attributes attributes()
     {
         return {
-            { vk::Format::eR32Sfloat, 0 },
-            { vk::Format::eR32Uint, offsetof(SortingEntry, index) }
+            { vk::Format::eR32Uint, 0 },
+            { vk::Format::eR32Sfloat, offsetof(SortingEntry, zDist) }
         };
     }
 
-    float zDist;
     uint32_t index;
+    float zDist;
 };
 
 

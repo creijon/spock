@@ -132,9 +132,9 @@
           <text x="34" y="474" class="lbl">Foundry</text>
           <text x="966" y="474" text-anchor="end" class="sub">shared by all of them through FoundryPtr</text>
           <g class="ls-device">
-            <rect x="34" y="488" width="237" height="20" rx="4" class="chip"/>
-            <text x="44" y="502" class="in">device · queues · command pools</text>
+            <rect x="34" y="488" width="349" height="20" rx="4" class="chip"/>
+            <text x="44" y="502" class="in">device · queues · command pools · pipeline cache</text>
             <text x="966" y="502" text-anchor="end" class="tag">device</text>
           </g>
-          <text x="300" y="502" class="sub">createSwapchain() · submit()</text>
+          <text x="412" y="502" class="sub">createSwapchain() · submit()</text>
         </svg>
